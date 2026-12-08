@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="140">
+  <defs>
+    <linearGradient id="a"><stop offset="0" stop-color="red"/><stop offset="0.5" stop-color="yellow"/><stop offset="1" stop-color="blue"/></linearGradient>
+    <linearGradient id="b" href="#a" x1="0" y1="0" x2="0" y2="1" spreadMethod="reflect" gradientTransform="scale(1 0.5)"/>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="150" y2="0" spreadMethod="repeat">
+      <stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <radialGradient id="d" fx="0.3" fy="0.3"><stop offset="0" stop-color="white"/><stop offset="1" stop-color="purple" stop-opacity="0.3"/></radialGradient>
+    <radialGradient id="e" gradientUnits="userSpaceOnUse" cx="160" cy="105" r="30" style="color: teal">
+      <stop offset="0" style="stop-color: currentColor"/><stop offset="100%" stop-color="orange"/></radialGradient>
+  </defs>
+  <rect x="5" y="5" width="90" height="60" fill="url(#a)"/>
+  <rect x="105" y="5" width="90" height="60" fill="url(#c)"/>
+  <rect x="5" y="75" width="60" height="60" fill="url(#b)"/>
+  <circle cx="100" cy="105" r="30" fill="url(#d)"/>
+  <rect x="135" y="80" width="60" height="55" fill="url(#e)" stroke="url(#a)" stroke-width="4"/>
+</svg>

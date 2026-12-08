@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.bmp binary
+*.rgba binary
+*.raw binary
+*.z binary
+*.bat text eol=crlf
+*.sh text eol=lf

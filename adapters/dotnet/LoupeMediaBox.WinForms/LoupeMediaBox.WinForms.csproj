@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- WinForms control over LoupeMediaBox.Core. Builds on Linux (EnableWindowsTargeting), runs on Windows. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Lmb.WinForms</RootNamespace>
+    <AssemblyName>LoupeMediaBox.WinForms</AssemblyName>
+    <PackageId>LoupeMediaBox.WinForms</PackageId>
+    <Description>LoupeMediaBox as a Windows Forms control: images, video and audio with zoom, pan, layers and a media player.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/ImeWindows.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../LoupeMediaBox.Core/LoupeMediaBox.Core.csproj" />
+  </ItemGroup>
+</Project>

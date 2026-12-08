@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LoupeMediaBox demo: the image editor with Avalonia (Windows and Linux). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>lmb_demo_imageeditor_avalonia</AssemblyName>
+    <RootNamespace>Lmb.Demo.ImageEditor</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Headless" Version="11.2.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../EditorCore.cs" />
+    <Compile Include="../../Selection.cs" />
+    <Compile Include="../../TextTool.cs" />
+    <Compile Include="../../StyleDialogCommon.cs" />
+    <Compile Include="../../StyleDialogAvalonia.cs" />
+    <Compile Include="../../MenusAvalonia.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../adapters/dotnet/LoupeMediaBox.Avalonia/LoupeMediaBox.Avalonia.csproj" />
+  </ItemGroup>
+</Project>

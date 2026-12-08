@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="180">
+  <defs>
+    <pattern id="checks" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#d33"/><rect x="8" y="8" width="8" height="8" fill="#33d"/>
+    </pattern>
+    <pattern id="dots" width="0.25" height="0.5" patternContentUnits="objectBoundingBox">
+      <circle cx="0.125" cy="0.25" r="0.1" fill="#2a2"/>
+    </pattern>
+    <pattern id="stripes" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(30)" viewBox="0 0 2 2">
+      <rect width="1" height="2" fill="#fa0"/>
+    </pattern>
+    <pattern id="ref" href="#checks" x="4" y="4"/>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#222"/>
+    </marker>
+    <marker id="dot" markerWidth="8" markerHeight="8" refX="4" refY="4" markerUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="3" fill="#c0c"/>
+    </marker>
+    <marker id="tri" markerWidth="4" markerHeight="4" refX="0" refY="2" orient="45">
+      <path d="M0 0 L4 2 L0 4 z" fill="#0aa"/>
+      <rect x="2" y="-6" width="8" height="8" fill="#f00"/>
+    </marker>
+  </defs>
+  <rect x="6" y="6" width="70" height="50" fill="url(#checks)" stroke="#000"/>
+  <ellipse cx="120" cy="31" rx="38" ry="25" fill="url(#dots)"/>
+  <rect x="164" y="6" width="70" height="50" fill="url(#stripes)"/>
+  <rect x="6" y="64" width="50" height="40" fill="url(#ref)"/>
+  <rect x="64" y="64" width="50" height="40" fill="none" stroke="url(#checks)" stroke-width="8"/>
+  <line x1="130" y1="70" x2="230" y2="100" stroke="#444" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <polyline points="10,170 40,120 70,160 100,115" fill="none" stroke="#555" stroke-width="1.5" marker-start="url(#dot)" marker-mid="url(#dot)" marker-end="url(#arrow)"/>
+  <path d="M120 165 C 140 110, 170 110, 190 160 S 220 170, 232 125" fill="none" stroke="#06c" stroke-width="2" marker-end="url(#arrow)" marker-mid="url(#tri)"/>
+  <polygon points="140,120 160,140 140,150" fill="#eee" stroke="#000" style="marker: url(#dot)"/>
+</svg>

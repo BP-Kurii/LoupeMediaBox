@@ -1,0 +1,5 @@
+single.heic 64 48
+grid.heic 120 90
+turned.heic 48 64
+alpha.heic 64 48
+ffmpeg.avif 70 50

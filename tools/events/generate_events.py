@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Writes docs/events.md, the list of all LoupeMediaBox events, from the sources.
+
+The core header (core/include/lmb/loupe_media_box.h) is the master: every
+`Signal<...> onX;` member is an event. For each one the script looks up the
+C event id (LMB_EVENT_* in c_api.h and its field comment), the Qt6 widget
+signal, the Python Signal and the .NET event, and checks the events the spec
+names. `--check` fails when docs/events.md is out of date or a binding misses
+an event (except the documented exceptions below).
+"""
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CORE = ROOT / "core/include/lmb/loupe_media_box.h"
+CAPI = ROOT / "core/include/lmb/c_api.h"
+QT = ROOT / "adapters/qt6/include/lmb/qt/loupe_media_box_widget.h"
+PYSIDE = ROOT / "adapters/python/loupemediabox/qt.py"
+PY = ROOT / "adapters/python/loupemediabox/core.py"
+NET = ROOT / "adapters/dotnet/LoupeMediaBox.Core/LoupeMediaBox.cs"
+OUT = ROOT / "docs/events.md"
+
+# Events the spec names (project_description.md); the rest are "many more".
+SPEC = {"onPlay", "onPause", "onFrameSkip", "onLayerVisibilityChange", "onLayerAdd", "onLayerRemove",
+        "onTimeSkip", "onMediaEnd", "onVolumeChange"}
+
+# Not mirrored on purpose: adapter plumbing the Qt widget handles itself, and
+# the overlay draw callback, which is a callback (not an event) in the C API.
+QT_INTERNAL = {"onUpdateRequest", "onTickRequest", "onCursorChange", "onDockGeometryChange"}
+# per frame on the box itself (a Qt signal would make every frame build a painter)
+QT_VIA_BOX = {"onDrawOverlay"}
+C_CALLBACK = {"onDrawOverlay": "lmb_box_set_draw_overlay_callback"}
+NET_CALLBACK = {"onDrawOverlay": "DrawOverlay (callback property)"}
+
+
+def core_events():
+    events = []
+    for line in CORE.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"\s*Signal<(.*)>\s+(on[A-Za-z]+);\s*(?://\s*(.*))?$", line)
+        if m:
+            events.append((m.group(2), m.group(1).strip(), (m.group(3) or "").strip()))
+    return events
+
+
+def c_events():
+    text = CAPI.read_text(encoding="utf-8")
+    body = text[text.index("LMB_EVENT_UPDATE_REQUEST"):]
+    body = body[:body.index("}")]
+    ids, n = {}, 0
+    for m in re.finditer(r"(LMB_EVENT_[A-Z0-9_]+)(?:\s*=\s*(\d+))?\s*,?\s*(?:/\*(.*?)\*/)?", body, re.S):
+        n = int(m.group(2)) if m.group(2) else n + 1
+        ids[m.group(1)] = (n, " ".join((m.group(3) or "").split()))
+    return ids
+
+
+def snake(name):
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper()
+
+
+def payload(sig):
+    sig = sig.replace("const ", "").replace("&", "").replace("std::", "")
+    parts = [p.strip() for p in sig.split(",") if p.strip()]
+    return ", ".join(parts) if parts else "-"
+
+
+def build():
+    events = core_events()
+    cids = c_events()
+    qt = set(re.findall(r"void (on[A-Z][A-Za-z]+)\(", QT.read_text(encoding="utf-8")))
+    py = set(re.findall(r"self\.(on[A-Z][A-Za-z]+) = Signal\(", PY.read_text(encoding="utf-8")))
+    pyside = set(re.findall(r"^    (on[A-Z][A-Za-z]+) = QtSignal\(", PYSIDE.read_text(encoding="utf-8"), re.M))
+    net = set("on" + n for n in re.findall(r"public event [^ ]+ ([A-Za-z]+);", NET.read_text(encoding="utf-8")))
+    problems = []
+    rows = []
+    used_c = set()
+    for name, sig, comment in events:
+        cname = "LMB_EVENT_" + snake(name[2:])
+        if name in C_CALLBACK:
+            c = C_CALLBACK[name]
+        elif cname in cids:
+            used_c.add(cname)
+            num, fields = cids[cname]
+            c = f"`{cname[10:]}` ({num})" + (f": {fields}" if fields else "")
+        else:
+            c = "**missing**"
+            problems.append(f"{name}: no {cname} in c_api.h")
+        def widget(have, what):
+            if name in have:
+                return "yes"
+            if name in QT_INTERNAL:
+                return "(adapter)"
+            if name in QT_VIA_BOX:
+                return "(box)"
+            problems.append(f"{name}: no {what} signal")
+            return "**missing**"
+        q = widget(qt, "Qt6 widget")
+        ps = widget(pyside, "PySide widget")
+        p = "yes" if name in py else "**missing**"
+        if name not in py:
+            problems.append(f"{name}: no Python Signal")
+        if name in net:
+            n = name[2:]
+        elif name in NET_CALLBACK:
+            n = NET_CALLBACK[name]
+        else:
+            n = "**missing**"
+            problems.append(f"{name}: no .NET event")
+        spec = " (spec)" if name in SPEC else ""
+        rows.append(f"| `{name}`{spec} | {payload(sig)} | {comment} | {c} | {q} | {p} | {ps} | {n} |")
+    for cname in sorted(set(cids) - used_c):
+        problems.append(f"{cname}: no core event of that name")
+    for name in sorted(SPEC - {e[0] for e in events}):
+        problems.append(f"{name}: named in the spec but missing")
+    text = HEADER.format(count=len(events)) + "\n".join(rows) + "\n"
+    return text, problems
+
+
+HEADER = """# Events
+
+Generated by `tools/events/generate_events.py` from the sources (do not edit; CTest
+`lmb_events_list_current` checks it). {count} events, all on the box (`box.onX` in C++
+and Python, `box.X` in .NET); the Qt6 and PySide widgets mirror them as Qt signals with
+the same names ("(adapter)": handled by the widget itself, "(box)": connect to the box).
+The spec names nine of them ("(spec)"), all present.
+
+## Payload conventions
+
+- **Change events carry the new state** (`onZoomChange(factor)`, `onPan(offsetX, offsetY)`,
+  `onVolumeChange(volume)`). The old value is still readable from the property in the
+  matching `onBefore*` event, which fires first; `onTimeSkip(from, to)` carries both.
+- **`onBefore*` events** take a `Cancelable&` last (C: `cancel = 1`, Python: `c.cancel()`,
+  .NET: `e.Cancel = true`). They fire for API calls too, not only for mouse input.
+- **Layer events** pass the `Layer&` (C: `layer` handle plus `layer_index` within its own
+  stack; Qt signals: the index). Edit events pass an `EditEvent` (image position, pixel,
+  widget position, button, modifiers; Qt signals: widget position in logical pixels). **Marker events** pass the `Marker&` (C: `layer_index` =
+  marker index).
+- Times are seconds, positions in widget device pixels unless "image" is named; volume 0-100.
+- C: one callback per box (`lmb_box_set_event_callback`), the fields used per event are listed
+  below; the others are 0.
+
+## All events
+
+| Event | Payload | Meaning | C event (id): fields | Qt6 | Python | PySide | .NET |
+|---|---|---|---|---|---|---|---|
+"""
+
+
+def main():
+    text, problems = build()
+    if "--check" in sys.argv:
+        bad = False
+        if OUT.exists() and OUT.read_text(encoding="utf-8") != text:  # (a local file, not in git: only when there)
+            print("docs/events.md is out of date: run python3 tools/events/generate_events.py")
+            bad = True
+        for p in problems:
+            print("missing:", p)
+        return 1 if bad or problems else 0
+    OUT.write_text(text, encoding="utf-8")
+    for p in problems:
+        print("missing:", p)
+    print(f"wrote {OUT.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

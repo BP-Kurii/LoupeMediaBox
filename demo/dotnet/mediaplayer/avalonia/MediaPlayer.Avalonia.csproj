@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LoupeMediaBox demo: the media player with Avalonia (Windows and Linux). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>lmb_demo_mediaplayer_avalonia</AssemblyName>
+    <RootNamespace>Lmb.Demo.MediaPlayer</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Headless" Version="11.2.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../MediaLayers.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../adapters/dotnet/LoupeMediaBox.Avalonia/LoupeMediaBox.Avalonia.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,8 @@
+# The loupemediabox Python package. The in-tree backend (lmb_build/backend.py) uses only the
+# standard library and puts the prebuilt core library (CMake) into the wheel:
+#   pip wheel adapters/python -w dist            (LMB_CORE_LIBRARY=... to choose the library)
+#   python3 tools/python/build_wheel.py --lib build/windows-cross/bin/liblmb_core.dll
+[build-system]
+requires = []
+build-backend = "lmb_build.backend"
+backend-path = ["."]

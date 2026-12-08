@@ -1,0 +1,17 @@
+rgb24.bmp 13 11
+rgb24_topdown.bmp 13 11
+rgb24_core.bmp 13 11
+rgba32.bmp 13 11
+rgb32_zero_alpha.bmp 13 11
+rgba32_v5_bitfields.bmp 13 11
+rgb32_v3_bitfields.bmp 13 11
+rgb16_555.bmp 13 11
+rgb16_565.bmp 13 11
+pal1.bmp 13 11
+pal4.bmp 13 11
+pal8.bmp 13 11
+pal8_clrused.bmp 13 11
+pal8_core.bmp 13 11
+rle8.bmp 13 11
+rle4.bmp 13 11
+embedded_png.bmp 13 11

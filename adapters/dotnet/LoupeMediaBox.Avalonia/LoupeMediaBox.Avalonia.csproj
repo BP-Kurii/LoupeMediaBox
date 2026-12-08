@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Avalonia control over LoupeMediaBox.Core: cross-platform .NET UI (Windows, Linux). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Lmb.Avalonia</RootNamespace>
+    <AssemblyName>LoupeMediaBox.Avalonia</AssemblyName>
+    <PackageId>LoupeMediaBox.Avalonia</PackageId>
+    <Description>LoupeMediaBox as an Avalonia control (Windows, Linux): images, video and audio with zoom, pan, layers and a media player.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../LoupeMediaBox.Core/LoupeMediaBox.Core.csproj" />
+  </ItemGroup>
+</Project>

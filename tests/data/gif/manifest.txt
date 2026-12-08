@@ -1,0 +1,6 @@
+photo_256.gif 61 37 1
+photo_256_interlaced.gif 61 37 1
+four_colors.gif 33 21 1
+transparent.gif 30 20 1
+anim_keep.gif 24 16 3
+anim_background.gif 24 16 3

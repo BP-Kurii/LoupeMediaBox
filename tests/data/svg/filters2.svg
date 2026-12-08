@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="240">
+  <defs>
+    <filter id="turb" x="0" y="0" width="1" height="1"><feTurbulence type="turbulence" baseFrequency="0.05" numOctaves="2" seed="3"/></filter>
+    <filter id="fract" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="0.08 0.03" numOctaves="3" seed="7"/></filter>
+    <filter id="erode"><feMorphology operator="erode" radius="2"/></filter>
+    <filter id="dilate" x="-30%" y="-30%" width="160%" height="160%"><feMorphology operator="dilate" radius="3 1"/></filter>
+    <filter id="edges"><feConvolveMatrix order="3" kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" preserveAlpha="true"/></filter>
+    <filter id="emboss"><feConvolveMatrix order="3" kernelMatrix="2 0 0 0 -1 0 0 0 -1" edgeMode="duplicate"/></filter>
+    <filter id="disp" x="-0.15" y="-0.2" width="1.3" height="1.4">
+      <feTurbulence baseFrequency="0.06" numOctaves="1" seed="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="tile" x="0" y="0" width="1" height="1">
+      <feFlood flood-color="#36c" x="2" y="2" width="10" height="10" result="sq"/>
+      <feComposite in="SourceGraphic" in2="sq" operator="in" x="0" y="0" width="14" height="14" result="cut"/>
+      <feTile in="cut"/>
+    </filter>
+    <filter id="img" x="0" y="0" width="1" height="1"><feImage href="#star" x="0" y="0" width="60" height="60"/></filter>
+    <filter id="diffuse" filterUnits="userSpaceOnUse" x="84" y="124" width="72" height="72"><feDiffuseLighting in="SourceAlpha" surfaceScale="4" diffuseConstant="1" lighting-color="white"><feDistantLight azimuth="45" elevation="40"/></feDiffuseLighting></filter>
+    <filter id="spec" filterUnits="userSpaceOnUse" x="173" y="119" width="84" height="72"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="5" specularConstant="1" specularExponent="20" lighting-color="#fff" result="s"><fePointLight x="250" y="150" z="60"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in"/></filter>
+    <filter id="spot" filterUnits="userSpaceOnUse" x="196" y="186" width="118" height="52"><feDiffuseLighting in="SourceAlpha" surfaceScale="2" lighting-color="white"><feSpotLight x="200" y="170" z="80" pointsAtX="260" pointsAtY="210" pointsAtZ="0" specularExponent="2" limitingConeAngle="35"/></feDiffuseLighting></filter>
+    <path id="star" d="M30 4 L37 23 L57 23 L41 35 L47 55 L30 43 L13 55 L19 35 L3 23 L23 23 Z" fill="#c33"/>
+  </defs>
+  <rect x="0" y="0" width="76" height="56" filter="url(#turb)"/>
+  <rect x="80" y="0" width="76" height="56" filter="url(#fract)"/>
+  <rect x="166" y="6" width="60" height="44" fill="#2a6" filter="url(#erode)"/>
+  <rect x="246" y="12" width="50" height="30" fill="#a26" filter="url(#dilate)"/>
+  <circle cx="34" cy="90" r="26" fill="#58c" stroke="#014" stroke-width="4" filter="url(#edges)"/>
+  <circle cx="110" cy="90" r="26" fill="#c85" filter="url(#emboss)"/>
+  <rect x="160" y="64" width="70" height="52" fill="#fb3" stroke="#630" stroke-width="6" filter="url(#disp)"/>
+  <rect x="240" y="64" width="70" height="52" fill="#e44" filter="url(#tile)"/>
+  <rect x="6" y="124" width="60" height="60" filter="url(#img)"/>
+  <circle cx="120" cy="160" r="30" fill="#888" filter="url(#diffuse)"/>
+  <rect x="180" y="125" width="70" height="60" rx="14" fill="#335" filter="url(#spec)"/>
+  <rect x="200" y="190" width="110" height="46" fill="#000" filter="url(#spot)"/>
+</svg>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LoupeMediaBox demo: mask painting with WPF (builds on Linux, runs on Windows). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>lmb_demo_maskpaint_wpf</AssemblyName>
+    <RootNamespace>Lmb.Demo.MaskPaint</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../MaskCore.cs" />
+    <Compile Include="../../Selection.cs" />
+    <Compile Include="../../MenusWpf.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../adapters/dotnet/LoupeMediaBox.Wpf/LoupeMediaBox.Wpf.csproj" />
+  </ItemGroup>
+</Project>

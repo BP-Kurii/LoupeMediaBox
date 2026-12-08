@@ -1,0 +1,10 @@
+gray.pgm 19 11
+rgb.ppm 19 11
+bits.pbm 19 11
+ascii_rgb.ppm 5 3
+ascii_gray.pgm 5 3
+ascii_bits.pbm 5 3
+maxval1000.ppm 6 4
+maxval15.pgm 7 3
+rgba.pam 6 5
+gray_alpha.pam 6 5

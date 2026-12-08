@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="180" height="140">
+  <g fill="none" stroke="#222" stroke-width="10">
+    <polyline points="15,30 45,10 75,30" stroke-linejoin="miter"/>
+    <polyline points="95,30 125,10 155,30" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="15,70 45,50 75,70" stroke-linejoin="bevel" stroke-linecap="square"/>
+    <polyline points="95,75 125,45 132,75" stroke-miterlimit="2"/>
+  </g>
+  <path d="M15 100 H165" stroke="steelblue" stroke-width="6" stroke-dasharray="20 6 4 6"/>
+  <path d="M15 120 H165" stroke="tomato" stroke-width="8" stroke-dasharray="0 16" stroke-linecap="round"/>
+  <circle cx="150" cy="70" r="15" fill="none" stroke="green" stroke-width="4" stroke-dasharray="10" stroke-dashoffset="5"/>
+</svg>

@@ -1,0 +1,15 @@
+l_raw.tga 23 17
+l_rle.tga 23 17
+la_raw.tga 23 17
+la_rle.tga 23 17
+rgb_raw.tga 23 17
+rgb_rle.tga 23 17
+rgba_raw.tga 23 17
+rgba_rle.tga 23 17
+rgb_bottom_up.tga 23 17
+rgb_top_down.tga 23 17
+palette.tga 20 12
+palette_rle.tga 20 12
+rle_long_runs.tga 300 4
+rgb16_alpha_rtl.tga 9 5
+rgba_zero_alpha.tga 7 4

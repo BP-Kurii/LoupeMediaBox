@@ -1,0 +1,4 @@
+png_sizes.ico 48 48
+bmp_sizes.ico 32 32
+dib4_mask.ico 20 14
+dib4_mask.cur 20 14

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="60mm" height="40mm" viewBox="0 0 120 80" preserveAspectRatio="none">
+  <rect x="5%" y="5%" width="40%" height="40%" fill="slateblue"/>
+  <rect x="55" y="5" width="1in" height="12pt" fill="coral"/>
+  <image x="10" y="45" width="40" height="30" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAPUlEQVR4nGNkYDhRocDA0K7AwMAAxZXIfBYGDYZ2BgSoZGBA5bMwaOCWZGBgaIcpwCrJALUCpyRMAV43AAAl0A6F0aGdFQAAAABJRU5ErkJggg==" preserveAspectRatio="none"/>
+  <image x="60" y="45" width="50" height="30" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAYAAAD+Bd/7AAAAPUlEQVR4nGNkYDhRocDA0K7AwMAAxZXIfBYGDYZ2BgSoZGBA5bMwaOCWZGBgaIcpwCrJALUCpyRMAV43AAAl0A6F0aGdFQAAAABJRU5ErkJggg=="/>
+  <g transform="translate(100 60) rotate(20) skewX(10) scale(1.2 0.8)"><rect x="-10" y="-8" width="20" height="16" fill="black" fill-opacity=".5"/></g>
+</svg>

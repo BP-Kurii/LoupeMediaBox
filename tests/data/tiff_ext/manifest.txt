@@ -1,0 +1,12 @@
+pages.tif 0 21 13 0
+pages.tif 1 9 17 0
+pages.tif 2 30 5 0
+float32_rgb_deflate_pred.tif 0 19 11 1
+float32_rgb_be.tif 0 19 11 1
+float16_rgb.tif 0 19 11 1
+float64_gray.tif 0 19 11 1
+float32_rgb_icc.tif 0 19 11 1
+float16_rgb_pred.tif 0 19 11 1
+ycbcr_22.tif 0 23 15 1
+ycbcr_21.tif 0 23 15 1
+ycbcr_11.tif 0 23 15 1

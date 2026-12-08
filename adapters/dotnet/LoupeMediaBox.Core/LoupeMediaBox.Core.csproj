@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The .NET binding of the LoupeMediaBox C API: P/Invoke, no C++/CLI. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Lmb</RootNamespace>
+    <AssemblyName>LoupeMediaBox.Core</AssemblyName>
+    <PackageId>LoupeMediaBox.Core</PackageId>
+    <Description>The LoupeMediaBox core for .NET: a picture box for images, video and audio (zoom, pan, layers, layer styles, a media player, editing hooks), with the native library for Windows x64 and Linux x64. The controls are in LoupeMediaBox.Wpf, .WinForms and .Avalonia.</Description>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <!-- The native core library goes into the package under runtimes/<rid>/native, where .NET finds it.
+       Defaults: the repository's builds (MSVC first, else the MinGW cross build; Linux release).
+       Override with -p:LmbNativeWinX64=... / -p:LmbNativeLinuxX64=... -->
+  <PropertyGroup>
+    <LmbRoot>$(MSBuildThisFileDirectory)../../../</LmbRoot>
+    <LmbNativeWinX64 Condition="'$(LmbNativeWinX64)' == '' And Exists('$(LmbRoot)build/windows-msvc/bin/Release/lmb_core.dll')">$(LmbRoot)build/windows-msvc/bin/Release/lmb_core.dll</LmbNativeWinX64>
+    <LmbNativeWinX64 Condition="'$(LmbNativeWinX64)' == ''">$(LmbRoot)build/windows-cross/bin/liblmb_core.dll</LmbNativeWinX64>
+    <LmbNativeLinuxX64 Condition="'$(LmbNativeLinuxX64)' == ''">$(LmbRoot)build/linux-release/bin/liblmb_core.so</LmbNativeLinuxX64>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(LmbNativeWinX64)" Pack="true" PackagePath="runtimes/win-x64/native/lmb_core.dll" Visible="false" Condition="Exists('$(LmbNativeWinX64)')" />
+    <None Include="$(LmbNativeLinuxX64)" Pack="true" PackagePath="runtimes/linux-x64/native/liblmb_core.so" Visible="false" Condition="Exists('$(LmbNativeLinuxX64)')" />
+  </ItemGroup>
+  <Target Name="LmbCheckNative" BeforeTargets="GenerateNuspec">
+    <Error Condition="!Exists('$(LmbNativeWinX64)')" Text="The Windows core library is missing: $(LmbNativeWinX64) (build it, or pass -p:LmbNativeWinX64=...)" />
+    <Error Condition="!Exists('$(LmbNativeLinuxX64)')" Text="The Linux core library is missing: $(LmbNativeLinuxX64) (build it, or pass -p:LmbNativeLinuxX64=...)" />
+  </Target>
+</Project>

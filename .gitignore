@@ -1,0 +1,33 @@
+# build output
+/build/
+/out/
+CMakeUserPresets.json
+
+# IDEs
+.vscode/
+.idea/
+*.user
+.vs/
+
+# Python
+__pycache__/
+*.pyc
+
+# Python venv (PySide6 for the Python adapter demo/tests)
+/.venv/
+
+# local test images (not part of the repository)
+/example.jpg
+
+# .NET build output
+adapters/dotnet/**/bin/
+adapters/dotnet/**/obj/
+tests/dotnet/**/bin/
+tests/dotnet/**/obj/
+/dist/
+
+# demo applications: build output staged by tools/demos/stage.py
+demo/*/*/bin/
+demo/dotnet/**/bin/
+demo/dotnet/**/obj/
+

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LoupeMediaBox demo: the image editor with Windows Forms (builds on Linux, runs on Windows). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>lmb_demo_imageeditor_winforms</AssemblyName>
+    <RootNamespace>Lmb.Demo.ImageEditor</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../EditorCore.cs" />
+    <Compile Include="../../Selection.cs" />
+    <Compile Include="../../TextTool.cs" />
+    <Compile Include="../../StyleDialogCommon.cs" />
+    <Compile Include="../../StyleDialogWinForms.cs" />
+    <Compile Include="../../MenusWinForms.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../adapters/dotnet/LoupeMediaBox.WinForms/LoupeMediaBox.WinForms.csproj" />
+  </ItemGroup>
+</Project>

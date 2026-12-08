@@ -1,0 +1,15 @@
+rgb_none.tif 41 27
+rgb_tiff_lzw.tif 41 27
+rgb_tiff_deflate.tif 41 27
+rgb_tiff_adobe_deflate.tif 41 27
+rgb_packbits.tif 41 27
+rgb_jpeg.tif 41 27
+rgba_lzw.tif 41 27
+gray_deflate.tif 41 27
+bilevel.tif 41 27
+bilevel_packbits.tif 41 27
+palette.tif 41 27
+cmyk.tif 41 27
+gray16.tif 41 27
+tiled_deflate.tif 40 24
+planar.tif 40 24

@@ -1,0 +1,11 @@
+shapes.svg 160 120
+paths.svg 160 120
+strokes.svg 180 140
+gradients.svg 200 140
+groups.svg 180 140
+use_css.svg 180 120
+units_image.svg 227 151
+filters.svg 220 160
+patterns_markers.svg 240 180
+filters2.svg 320 240
+text.svg 240 170

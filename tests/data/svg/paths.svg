@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="160" height="120" viewBox="0 0 160 120">
+  <path d="M10 10 h40 v20 h-40 z M15 15 h30 v10 h-30z" fill="teal" fill-rule="evenodd"/>
+  <path d="M60 30 C60 0 100 0 100 30 S140 60 140 30" fill="none" stroke="#a0a" stroke-width="3"/>
+  <path d="m10 60 q20 -30 40 0 t40 0 t40 0" fill="none" stroke="navy" stroke-width="2"/>
+  <path d="M20 100 a20 12 30 1 1 40 0 A20 20 0 0 0 100 100 l20-15 l20 15" fill="gold" stroke="black"/>
+  <path d="M120 60L150 70 130 90z" fill="crimson"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="170" font-family="DejaVu Sans">
+  <defs><linearGradient id="tg"><stop offset="0" stop-color="#c00"/><stop offset="1" stop-color="#00c"/></linearGradient></defs>
+  <text x="8" y="22" font-size="18">Hello, World AVATAR</text>
+  <text x="120" y="46" font-size="14" text-anchor="middle" fill="teal">Centered <tspan font-weight="bold" fill="crimson">bold</tspan> text</text>
+  <text x="232" y="68" font-size="13" text-anchor="end" font-style="italic">right aligned italic</text>
+  <text x="8" y="92" font-size="16" letter-spacing="2" text-decoration="underline">Spaced   out</text>
+  <text y="118" font-size="20" font-family="Noto Serif"><tspan x="8">A</tspan><tspan x="30">B</tspan><tspan x="52">C</tspan><tspan x="74">D</tspan></text>
+  <text x="110" y="118" style="font: bold 20px 'DejaVu Sans', sans-serif" fill="url(#tg)">Grad<tspan dx="6" dy="-6" font-size="0.6em">sup</tspan></text>
+  <text x="8" y="150" font-size="26" fill="none" stroke="#333" stroke-width="1">Outline</text>
+  <text x="130" y="150" font-size="12" font-family="Noto Sans">Noto Sans 0123</text>
+</svg>

@@ -1,0 +1,37 @@
+<Project>
+  <!-- Shared settings and NuGet metadata of the .NET packages (LoupeMediaBox.Core, .Wpf, .WinForms, .Avalonia).
+       Pack them with tools/dotnet/pack_nuget.py. -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Authors>BP-Kurii</Authors>
+    <Copyright>Copyright 2026 the LoupeMediaBox authors</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>image;video;viewer;zoom;layers;media-player;picturebox;wpf;winforms;avalonia</PackageTags>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <!-- release builds map the source paths to /_/ (no local paths in the assemblies and symbols) -->
+    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
+    <!-- IntelliSense: the XML documentation goes into the package (members without a comment are allowed) -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- symbols as a separate .snupkg -->
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <!-- Source Link only for a public repository: pack with -p:LmbRepositoryUrl=https://github.com/<owner>/<repo> -->
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(LmbRepositoryUrl)' != ''">
+    <EnableSourceLink>true</EnableSourceLink>
+    <RepositoryUrl>$(LmbRepositoryUrl)</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>$(LmbRepositoryUrl)</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+</Project>

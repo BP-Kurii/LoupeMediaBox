@@ -1,0 +1,6 @@
+add_executable(lmb_viewer main.cpp)
+target_link_libraries(lmb_viewer PRIVATE lmb_qt6)
+lmb_set_warnings(lmb_viewer)
+if(NOT MSVC)
+    target_compile_options(lmb_viewer PRIVATE -Wno-sign-conversion -Wno-conversion)
+endif()

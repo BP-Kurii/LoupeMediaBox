@@ -1,0 +1,593 @@
+{
+ "layers8": {
+  "file": "layers8.psd",
+  "width": 40,
+  "height": 30,
+  "layers": [
+   {
+    "kind": "image",
+    "name": "Background",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 40,
+    "height": 30
+   },
+   {
+    "kind": "image",
+    "name": "Offset",
+    "left": 5,
+    "top": 4,
+    "visible": true,
+    "opacity": 200,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 15,
+    "height": 10
+   },
+   {
+    "kind": "image",
+    "name": "Multiply",
+    "left": 22,
+    "top": 11,
+    "visible": true,
+    "opacity": 255,
+    "key": "mul ",
+    "clipping": false,
+    "special": "",
+    "width": 12,
+    "height": 12
+   },
+   {
+    "kind": "image",
+    "name": "Hidden",
+    "left": 1,
+    "top": 1,
+    "visible": false,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 6,
+    "height": 6
+   },
+   {
+    "kind": "divider",
+    "name": "",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": ""
+   },
+   {
+    "kind": "image",
+    "name": "Ébène ✓",
+    "left": 3,
+    "top": 15,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 16,
+    "height": 12,
+    "mask": {
+     "left": 6,
+     "top": 17,
+     "width": 12,
+     "height": 8,
+     "default": 255,
+     "disabled": false
+    }
+   },
+   {
+    "kind": "image",
+    "name": "Off mask",
+    "left": 25,
+    "top": 2,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 8,
+    "height": 8,
+    "mask": {
+     "left": 26,
+     "top": 3,
+     "width": 4,
+     "height": 4,
+     "default": 0,
+     "disabled": true
+    }
+   },
+   {
+    "kind": "group",
+    "name": "Group",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 180,
+    "key": "norm",
+    "clipping": false,
+    "special": ""
+   },
+   {
+    "kind": "image",
+    "name": "Base",
+    "left": 28,
+    "top": 18,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 10,
+    "height": 10
+   },
+   {
+    "kind": "image",
+    "name": "Clipped",
+    "left": 30,
+    "top": 20,
+    "visible": true,
+    "opacity": 255,
+    "key": "scrn",
+    "clipping": true,
+    "special": "",
+    "width": 10,
+    "height": 6
+   },
+   {
+    "kind": "image",
+    "name": "Levels",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "levl"
+   }
+  ]
+ },
+ "layers16": {
+  "file": "layers16.psd",
+  "width": 40,
+  "height": 30,
+  "layers": [
+   {
+    "kind": "image",
+    "name": "Background",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 40,
+    "height": 30
+   },
+   {
+    "kind": "image",
+    "name": "Offset",
+    "left": 5,
+    "top": 4,
+    "visible": true,
+    "opacity": 200,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 15,
+    "height": 10
+   },
+   {
+    "kind": "image",
+    "name": "Multiply",
+    "left": 22,
+    "top": 11,
+    "visible": true,
+    "opacity": 255,
+    "key": "mul ",
+    "clipping": false,
+    "special": "",
+    "width": 12,
+    "height": 12
+   },
+   {
+    "kind": "image",
+    "name": "Hidden",
+    "left": 1,
+    "top": 1,
+    "visible": false,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 6,
+    "height": 6
+   },
+   {
+    "kind": "divider",
+    "name": "",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": ""
+   },
+   {
+    "kind": "image",
+    "name": "Ébène ✓",
+    "left": 3,
+    "top": 15,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 16,
+    "height": 12,
+    "mask": {
+     "left": 6,
+     "top": 17,
+     "width": 12,
+     "height": 8,
+     "default": 255,
+     "disabled": false
+    }
+   },
+   {
+    "kind": "image",
+    "name": "Off mask",
+    "left": 25,
+    "top": 2,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 8,
+    "height": 8,
+    "mask": {
+     "left": 26,
+     "top": 3,
+     "width": 4,
+     "height": 4,
+     "default": 0,
+     "disabled": true
+    }
+   },
+   {
+    "kind": "group",
+    "name": "Group",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 180,
+    "key": "norm",
+    "clipping": false,
+    "special": ""
+   },
+   {
+    "kind": "image",
+    "name": "Base",
+    "left": 28,
+    "top": 18,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 10,
+    "height": 10
+   },
+   {
+    "kind": "image",
+    "name": "Clipped",
+    "left": 30,
+    "top": 20,
+    "visible": true,
+    "opacity": 255,
+    "key": "scrn",
+    "clipping": true,
+    "special": "",
+    "width": 10,
+    "height": 6
+   },
+   {
+    "kind": "image",
+    "name": "Levels",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "levl"
+   }
+  ]
+ },
+ "layers8_psb": {
+  "file": "layers8.psb",
+  "width": 40,
+  "height": 30,
+  "layers": [
+   {
+    "kind": "image",
+    "name": "Background",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 40,
+    "height": 30
+   },
+   {
+    "kind": "image",
+    "name": "Offset",
+    "left": 5,
+    "top": 4,
+    "visible": true,
+    "opacity": 200,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 15,
+    "height": 10
+   },
+   {
+    "kind": "image",
+    "name": "Multiply",
+    "left": 22,
+    "top": 11,
+    "visible": true,
+    "opacity": 255,
+    "key": "mul ",
+    "clipping": false,
+    "special": "",
+    "width": 12,
+    "height": 12
+   },
+   {
+    "kind": "image",
+    "name": "Hidden",
+    "left": 1,
+    "top": 1,
+    "visible": false,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 6,
+    "height": 6
+   },
+   {
+    "kind": "divider",
+    "name": "",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": ""
+   },
+   {
+    "kind": "image",
+    "name": "Ébène ✓",
+    "left": 3,
+    "top": 15,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 16,
+    "height": 12,
+    "mask": {
+     "left": 6,
+     "top": 17,
+     "width": 12,
+     "height": 8,
+     "default": 255,
+     "disabled": false
+    }
+   },
+   {
+    "kind": "image",
+    "name": "Off mask",
+    "left": 25,
+    "top": 2,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 8,
+    "height": 8,
+    "mask": {
+     "left": 26,
+     "top": 3,
+     "width": 4,
+     "height": 4,
+     "default": 0,
+     "disabled": true
+    }
+   },
+   {
+    "kind": "group",
+    "name": "Group",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 180,
+    "key": "norm",
+    "clipping": false,
+    "special": ""
+   },
+   {
+    "kind": "image",
+    "name": "Base",
+    "left": 28,
+    "top": 18,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "",
+    "width": 10,
+    "height": 10
+   },
+   {
+    "kind": "image",
+    "name": "Clipped",
+    "left": 30,
+    "top": 20,
+    "visible": true,
+    "opacity": 255,
+    "key": "scrn",
+    "clipping": true,
+    "special": "",
+    "width": 10,
+    "height": 6
+   },
+   {
+    "kind": "image",
+    "name": "Levels",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "clipping": false,
+    "special": "levl"
+   }
+  ]
+ },
+ "gimp_layers": {
+  "file": "gimp_layers.psd",
+  "width": 48,
+  "height": 32,
+  "layers": [
+   {
+    "kind": "image",
+    "name": "Background",
+    "left": 0,
+    "top": 0,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "width": 48,
+    "height": 32,
+    "clipping": false,
+    "special": "",
+    "gimp": true
+   },
+   {
+    "kind": "image",
+    "name": "Offset",
+    "left": 5,
+    "top": 4,
+    "visible": true,
+    "opacity": 178,
+    "key": "norm",
+    "width": 17,
+    "height": 11,
+    "clipping": false,
+    "special": "",
+    "gimp": true
+   },
+   {
+    "kind": "image",
+    "name": "Multiply",
+    "left": 26,
+    "top": 12,
+    "visible": true,
+    "opacity": 255,
+    "key": "mul ",
+    "width": 14,
+    "height": 14,
+    "clipping": false,
+    "special": "",
+    "gimp": true
+   },
+   {
+    "kind": "image",
+    "name": "Masked",
+    "left": 12,
+    "top": 10,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "width": 20,
+    "height": 16,
+    "clipping": false,
+    "special": "",
+    "gimp": true
+   },
+   {
+    "kind": "image",
+    "name": "Hidden",
+    "left": 0,
+    "top": 0,
+    "visible": false,
+    "opacity": 255,
+    "key": "norm",
+    "width": 10,
+    "height": 10,
+    "clipping": false,
+    "special": "",
+    "gimp": true
+   },
+   {
+    "kind": "divider",
+    "name": "",
+    "gimp": true
+   },
+   {
+    "kind": "image",
+    "name": "Inner",
+    "left": 30,
+    "top": 2,
+    "visible": true,
+    "opacity": 255,
+    "key": "norm",
+    "width": 12,
+    "height": 9,
+    "clipping": false,
+    "special": "",
+    "gimp": true
+   },
+   {
+    "kind": "group",
+    "name": "Group",
+    "gimp": true
+   }
+  ],
+  "composite": "gimp_layers.composite.rgba",
+  "masked": {
+   "index": 3,
+   "hole": [
+    15,
+    12,
+    8,
+    6
+   ]
+  }
+ }
+}

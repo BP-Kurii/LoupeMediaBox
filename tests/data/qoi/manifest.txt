@@ -1,0 +1,3 @@
+rgb.qoi 37 21
+rgba.qoi 37 21
+runs.qoi 200 3

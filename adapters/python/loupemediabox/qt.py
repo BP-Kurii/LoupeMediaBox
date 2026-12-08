@@ -1,0 +1,752 @@
+"""PySide6 widget for the LoupeMediaBox core (Python counterpart of the C++
+Qt6 adapter):
+
+    from loupemediabox.qt import LoupeMediaBoxWidget
+    w = LoupeMediaBoxWidget()
+    w.layers.add().load("image.png")
+    w.zoom.wheelModifiers = Modifiers.Ctrl
+    w.onZoomChange.connect(lambda f: print(f))
+
+The core works in device pixels (HiDPI: 100 % = one image pixel per physical
+pixel); the Qt signals report logical widget coordinates.
+"""
+import ctypes
+import sys
+
+from PySide6.QtCore import QCoreApplication, QEvent, QPointF, QRectF, Qt, QTimer, Signal as QtSignal
+from PySide6.QtGui import QColor, QContextMenuEvent, QCursor, QGuiApplication, QImage, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import QApplication, QMainWindow, QMenuBar, QWidget
+
+from .core import Color, CursorShape, DockRole, DockSide, FocusReason, Key, LoupeMediaBox, Modifiers, MouseButton
+
+_BUTTONS = {
+    Qt.LeftButton: MouseButton.Left,
+    Qt.RightButton: MouseButton.Right,
+    Qt.MiddleButton: MouseButton.Middle,
+    Qt.BackButton: MouseButton.X1,
+    Qt.ForwardButton: MouseButton.X2,
+}
+
+_zoom_cursor = None
+
+
+def _zoomCursor() -> QCursor:
+    """Qt has no magnifier cursor; draw one (same as the C++ adapter)."""
+    global _zoom_cursor
+    if _zoom_cursor is None:
+        pm = QPixmap(32, 32)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        for color, width in ((QColor(Qt.white), 4.0), (QColor(Qt.black), 2.0)):
+            p.setPen(QPen(color, width, Qt.SolidLine, Qt.RoundCap))
+            p.drawEllipse(3, 3, 17, 17)
+            p.drawLine(QPointF(18, 18), QPointF(28, 28))
+        p.setPen(QPen(Qt.black, 2))
+        p.drawLine(QPointF(8, 11.5), QPointF(15, 11.5))
+        p.drawLine(QPointF(11.5, 8), QPointF(11.5, 15))
+        p.end()
+        _zoom_cursor = QCursor(pm, 11, 11)
+    return _zoom_cursor
+
+
+def _qcursor(shape: CursorShape):
+    if shape == CursorShape.OpenHand:
+        return QCursor(Qt.OpenHandCursor)
+    if shape == CursorShape.ClosedHand:
+        return QCursor(Qt.ClosedHandCursor)
+    if shape == CursorShape.ZoomIn:
+        return _zoomCursor()
+    if shape == CursorShape.Crosshair:
+        return QCursor(Qt.CrossCursor)
+    if shape == CursorShape.Hidden:
+        return QCursor(Qt.BlankCursor)
+    return QCursor(Qt.ArrowCursor)
+
+
+_QT_KEYS = {
+    int(Qt.Key_Space): Key.Space, int(Qt.Key_Plus): Key.Plus, int(Qt.Key_Comma): Key.Comma, int(Qt.Key_Minus): Key.Minus,
+    int(Qt.Key_Period): Key.Period, int(Qt.Key_Escape): Key.Escape, int(Qt.Key_Alt): Key.Alt, int(Qt.Key_Tab): Key.Tab, int(Qt.Key_Backtab): Key.Tab,
+    int(Qt.Key_Backspace): Key.Backspace, int(Qt.Key_Return): Key.Enter, int(Qt.Key_Enter): Key.Enter,
+    int(Qt.Key_Insert): Key.Insert, int(Qt.Key_Delete): Key.Delete, int(Qt.Key_Pause): Key.Pause, int(Qt.Key_Home): Key.Home,
+    int(Qt.Key_End): Key.End, int(Qt.Key_Left): Key.Left, int(Qt.Key_Up): Key.Up, int(Qt.Key_Right): Key.Right,
+    int(Qt.Key_Down): Key.Down, int(Qt.Key_PageUp): Key.PageUp, int(Qt.Key_PageDown): Key.PageDown,
+    int(Qt.Key_MediaPlay): Key.MediaPlayPause, int(Qt.Key_MediaPause): Key.MediaPlayPause,
+    int(Qt.Key_MediaTogglePlayPause): Key.MediaPlayPause, int(Qt.Key_MediaStop): Key.MediaStop,
+    int(Qt.Key_MediaNext): Key.MediaNext, int(Qt.Key_MediaPrevious): Key.MediaPrevious, int(Qt.Key_VolumeUp): Key.VolumeUp,
+    int(Qt.Key_VolumeDown): Key.VolumeDown, int(Qt.Key_VolumeMute): Key.VolumeMute,
+}
+
+
+class LoupeMediaBoxWidget(QWidget):
+    onZoomChange = QtSignal(float)
+    onPan = QtSignal(float, float)
+    onMouseMove = QtSignal(QPointF, QPointF, bool)   # widget pos (logical), image pos, inside image
+    onLayerAdd = QtSignal(int)
+    onLayerRemove = QtSignal(int)                    # right before the layer is removed
+    onLayerReorder = QtSignal(int)
+    onLayerVisibilityChange = QtSignal(int, bool)
+    onLayerStyleChange = QtSignal(int)
+    onLayerAdjustmentChange = QtSignal(int)
+    onLayerRotationChange = QtSignal(int)
+    onLayerTransformChange = QtSignal(int)
+    onMediaLoaded = QtSignal(int)
+    onMediaError = QtSignal(int, str)
+    # Cancelable (direct connections only): the last argument is a
+    # loupemediabox.Cancelable, call .cancel() to stop the action.
+    onBeforeZoomChange = QtSignal(float, object)
+    onBeforePan = QtSignal(float, float, object)
+    onBeforeLayerRemove = QtSignal(int, object)
+    onBeforeLayerReorder = QtSignal(int, int, object)
+    onBeforeLayerVisibilityChange = QtSignal(int, bool, object)
+    onBeforeMediaLoad = QtSignal(int, str, object)
+    # playback (box.controlPanel), times in seconds
+    onPlay = QtSignal()
+    onPause = QtSignal()
+    onTimeSkip = QtSignal(float, float)
+    onFrameSkip = QtSignal(int)
+    onTimeUpdate = QtSignal(float)
+    onMediaEnd = QtSignal()
+    onRepeat = QtSignal()
+    onDurationChange = QtSignal(float)
+    onVolumeChange = QtSignal(float)
+    onMuteChange = QtSignal(bool)
+    onSpeedChange = QtSignal(float)
+    onRepeatChange = QtSignal(bool)
+    onTimeRangeEnter = QtSignal(int)
+    onTimeRangeLeave = QtSignal(int)
+    onTimeRangesChange = QtSignal()
+    onTimeRangeSelect = QtSignal(int)
+    onBeforePlay = QtSignal(object)
+    onBeforePause = QtSignal(object)
+    onBeforeTimeSkip = QtSignal(float, float, object)
+    onBeforeFrameSkip = QtSignal(int, object)
+    onFullscreenChange = QtSignal(bool)                # box.fullscreen, the panel's button; Escape leaves it
+    onFullscreenMenuRequest = QtSignal()               # Alt tapped in fullscreen (the host's menus show by themselves)
+    onBeforeFullscreenChange = QtSignal(bool, object)
+    onFullscreenScreenChange = QtSignal(int)           # box.fullscreenScreen changed
+    onControlPanelVisibilityChange = QtSignal(bool)    # the built-in panel appeared / disappeared
+    # markers (box.markers), positions in image coordinates
+    onMinimapVisibilityChange = QtSignal(bool)
+    onStillEnhanced = QtSignal(int)                    # layer index: its paused frame is the enhanced still
+    onBeforeStillEnhance = QtSignal(object, object)    # StillEnhanceEvent, cancel (direct connections only)
+    onStillEnhance = QtSignal(object)                  # StillEnhanceEvent: the frame and the built-in result
+    onStillEnhancingChange = QtSignal(bool)            # enhanced stills are being made / done
+    onDocumentSizeChange = QtSignal(int, int)          # box.document's width, height (0, 0: none)
+    onHotkey = QtSignal(object)                        # HotkeyAction
+    onBeforeHotkey = QtSignal(object, object)          # HotkeyAction, cancel
+    onMarkerAdd = QtSignal(int)
+    onMarkerRemove = QtSignal(int)                     # right before the marker is removed
+    onMarkerMove = QtSignal(int)
+    onBeforeMarkerAdd = QtSignal(float, float, object)
+    onBeforeMarkerRemove = QtSignal(int, object)
+    onBeforeMarkerMove = QtSignal(int, float, float, object)
+    # editing hooks (box.editing): an EditEvent with widgetX/Y in logical pixels
+    onEditPress = QtSignal(object)
+    onEditMove = QtSignal(object)
+    onEditRelease = QtSignal(object)
+    onEditHover = QtSignal(object)
+    onEditLeave = QtSignal()
+    onDoubleClick = QtSignal(object)
+    onEditKey = QtSignal(object, object, bool)   # (key, modifiers, autoRepeat): editing.textInput
+    onEditText = QtSignal(str)                   # editing.textInput: typed characters (input method included)
+    onLayerPixelsChange = QtSignal(int, object)        # layer index, (x, y, w, h) of the changed image pixels
+    # dock areas (the widget places their content itself)
+    onDockVisibilityChange = QtSignal(object, bool)    # DockSide, shown
+    onBeforeDockShow = QtSignal(object, object)        # DockSide, cancel
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.box = LoupeMediaBox()
+        # Shortcuts in the spec's style: widget.zoom.offsetX = 100
+        self.zoom = self.box.zoom
+        self.layers = self.box.layers
+        self.controlPanel = self.box.controlPanel
+        self.markers = self.box.markers
+        self.sync = self.box.sync
+        self.minimap = self.box.minimap
+        self.hotkeys = self.box.hotkeys
+        self.docks = self.box.docks
+        self.document = self.box.document
+        self._dockWidgets = [None, None, None, None]
+        self._focusDock = -1
+        self._frame = None
+        # playback: a timer calls box.tick() while the core needs it
+        self._tickTimer = QTimer(self)
+        self._tickTimer.setTimerType(Qt.PreciseTimer)
+        self._tickTimer.setInterval(10)
+        self._tickTimer.timeout.connect(self._tick)
+        self._altGrDown = False
+
+        self.setMouseTracking(True)
+        self.setFocusPolicy(Qt.StrongFocus)
+        if QCoreApplication.instance() is not None:
+            QCoreApplication.instance().installEventFilter(self)  # hotkeys.windowWide (cheap when off)
+        self.setAttribute(Qt.WA_OpaquePaintEvent)
+
+        b = self.box
+        self._connections = [
+            b.onUpdateRequest.connect(self.update),
+            b.onCursorChange.connect(lambda s: self.setCursor(_qcursor(s))),
+            b.onZoomChange.connect(self.onZoomChange.emit),
+            b.onPan.connect(lambda x, y: self.onPan.emit(x / self._dpr(), y / self._dpr())),
+            b.onMouseMove.connect(lambda p: self.onMouseMove.emit(
+                QPointF(p.widgetX / self._dpr(), p.widgetY / self._dpr()), QPointF(p.imageX, p.imageY), p.insideImage)),
+            b.onLayerAdd.connect(lambda l: self.onLayerAdd.emit(self._index(l))),
+            b.onLayerRemove.connect(lambda l: self.onLayerRemove.emit(self._index(l))),
+            b.onLayerReorder.connect(lambda l: self.onLayerReorder.emit(self._index(l))),
+            b.onLayerVisibilityChange.connect(lambda l: self.onLayerVisibilityChange.emit(self._index(l), l.visible)),
+            b.onLayerStyleChange.connect(lambda l: self.onLayerStyleChange.emit(self._index(l))),
+            b.onLayerAdjustmentChange.connect(lambda l: self.onLayerAdjustmentChange.emit(self._index(l))),
+            b.onLayerRotationChange.connect(lambda l: self.onLayerRotationChange.emit(self._index(l))),
+            b.onLayerTransformChange.connect(lambda l: self.onLayerTransformChange.emit(self._index(l))),
+            b.onMediaLoaded.connect(lambda l: self.onMediaLoaded.emit(self._index(l))),
+            b.onMediaError.connect(lambda l, m: self.onMediaError.emit(self._index(l), m)),
+            b.onBeforeZoomChange.connect(self.onBeforeZoomChange.emit),
+            b.onBeforePan.connect(lambda x, y, c: self.onBeforePan.emit(x / self._dpr(), y / self._dpr(), c)),
+            b.onBeforeLayerRemove.connect(lambda l, c: self.onBeforeLayerRemove.emit(self._index(l), c)),
+            b.onBeforeLayerReorder.connect(lambda l, to, c: self.onBeforeLayerReorder.emit(self._index(l), to, c)),
+            b.onBeforeLayerVisibilityChange.connect(
+                lambda l, v, c: self.onBeforeLayerVisibilityChange.emit(self._index(l), v, c)),
+            b.onBeforeMediaLoad.connect(lambda l, p, c: self.onBeforeMediaLoad.emit(self._index(l), p, c)),
+            b.onTickRequest.connect(lambda: self._tickTimer.isActive() or self._tickTimer.start()),
+            b.onPlay.connect(self.onPlay.emit),
+            b.onPause.connect(self.onPause.emit),
+            b.onTimeSkip.connect(self.onTimeSkip.emit),
+            b.onFrameSkip.connect(self.onFrameSkip.emit),
+            b.onTimeUpdate.connect(self.onTimeUpdate.emit),
+            b.onMediaEnd.connect(self.onMediaEnd.emit),
+            b.onRepeat.connect(self.onRepeat.emit),
+            b.onDurationChange.connect(self.onDurationChange.emit),
+            b.onVolumeChange.connect(self.onVolumeChange.emit),
+            b.onMuteChange.connect(self.onMuteChange.emit),
+            b.onSpeedChange.connect(self.onSpeedChange.emit),
+            b.onRepeatChange.connect(self.onRepeatChange.emit),
+            b.onTimeRangeEnter.connect(self.onTimeRangeEnter.emit),
+            b.onTimeRangeLeave.connect(self.onTimeRangeLeave.emit),
+            b.onTimeRangesChange.connect(self.onTimeRangesChange.emit),
+            b.onTimeRangeSelect.connect(self.onTimeRangeSelect.emit),
+            b.onBeforePlay.connect(self.onBeforePlay.emit),
+            b.onBeforePause.connect(self.onBeforePause.emit),
+            b.onBeforeTimeSkip.connect(self.onBeforeTimeSkip.emit),
+            b.onBeforeFrameSkip.connect(self.onBeforeFrameSkip.emit),
+            b.onBeforeFullscreenChange.connect(self.onBeforeFullscreenChange.emit),
+            b.onFullscreenChange.connect(self._fullscreenChanged),
+            b.onFullscreenMenuRequest.connect(self._fullscreenMenuRequested),
+            b.onFullscreenScreenChange.connect(self._fullscreenScreenChanged),
+            b.onDockGeometryChange.connect(self._placeDock),
+            b.onControlPanelVisibilityChange.connect(self.onControlPanelVisibilityChange.emit),
+            b.onMinimapVisibilityChange.connect(self.onMinimapVisibilityChange.emit),
+            b.onStillEnhanced.connect(lambda layer: self.onStillEnhanced.emit(layer.index() if layer.index() is not None else -1)),
+            b.onBeforeStillEnhance.connect(lambda e, c: self.onBeforeStillEnhance.emit(e, c)),
+            b.onStillEnhance.connect(lambda e: self.onStillEnhance.emit(e)),
+            b.onStillEnhancingChange.connect(self.onStillEnhancingChange.emit),
+            b.onDocumentSizeChange.connect(self.onDocumentSizeChange.emit),
+            b.onHotkey.connect(self.onHotkey.emit),
+            b.onBeforeHotkey.connect(self.onBeforeHotkey.emit),
+            b.onMarkerAdd.connect(self.onMarkerAdd.emit),
+            b.onMarkerRemove.connect(self.onMarkerRemove.emit),
+            b.onMarkerMove.connect(self.onMarkerMove.emit),
+            b.onBeforeMarkerAdd.connect(self.onBeforeMarkerAdd.emit),
+            b.onBeforeMarkerRemove.connect(self.onBeforeMarkerRemove.emit),
+            b.onBeforeMarkerMove.connect(self.onBeforeMarkerMove.emit),
+            b.onEditPress.connect(lambda e: self.onEditPress.emit(self._logicalEdit(e))),
+            b.onEditMove.connect(lambda e: self.onEditMove.emit(self._logicalEdit(e))),
+            b.onEditRelease.connect(lambda e: self.onEditRelease.emit(self._logicalEdit(e))),
+            b.onEditHover.connect(lambda e: self.onEditHover.emit(self._logicalEdit(e))),
+            b.onEditLeave.connect(self.onEditLeave.emit),
+            b.onDoubleClick.connect(lambda e: self.onDoubleClick.emit(self._logicalEdit(e))),
+            b.onEditKey.connect(lambda k, m, r: self.onEditKey.emit(k, m, r)),
+            b.onEditText.connect(lambda t: self.onEditText.emit(t)),
+            b.onLayerPixelsChange.connect(lambda l, r: self.onLayerPixelsChange.emit(self._index(l), r)),
+            b.onDockVisibilityChange.connect(self.onDockVisibilityChange.emit),
+            b.onBeforeDockShow.connect(self.onBeforeDockShow.emit),
+        ]
+        self._fs = None  # (wasWindow, flags, geometry) while fullscreen
+
+    def _logicalEdit(self, e):
+        r = self._dpr()
+        return e._replace(widgetX=e.widgetX / r, widgetY=e.widgetY / r)
+
+    # ---- dock areas (lmb/docks.h) ----
+    def setDockWidget(self, side, widget):
+        """Puts a tool window at an edge (AutoReveal by default: shown while the cursor
+        touches that edge). Its size comes from its sizeHint; None removes it."""
+        i = int(side)
+        old = self._dockWidgets[i]
+        if old is widget:
+            return
+        if old is not None:
+            old.removeEventFilter(self)
+            old.hide()
+            old.setParent(None)
+        self._dockWidgets[i] = widget
+        dock = self.box.docks[i]
+        if widget is None:
+            dock.enabled = False
+            return
+        widget.setParent(self)
+        widget.installEventFilter(self)
+        widget.setAutoFillBackground(True)
+        hint = widget.sizeHint()
+        extent = hint.width() if i in (int(DockSide.Left), int(DockSide.Right)) else hint.height()
+        if extent > 0:
+            dock.size = extent
+        widget.hide()
+        dock.enabled = True
+        self._placeDock(DockSide(i))
+
+    def dockWidget(self, side):
+        return self._dockWidgets[int(side)]
+
+    def setCustomControlPanel(self, panel):
+        """An own control panel instead of the built-in one (the bottom area, ControlPanel role)."""
+        self.box.docks.bottom.role = DockRole.ControlPanel
+        self.setDockWidget(DockSide.Bottom, panel)
+
+    def _placeDock(self, side):
+        w = self._dockWidgets[int(side)]
+        if w is None:
+            return
+        x, y, gw, gh = self.box.docks[side].geometry()  # device pixels
+        if gw <= 0 or gh <= 0:
+            if w.isVisible():
+                if w.isAncestorOf(QApplication.focusWidget()):
+                    self.setFocus(Qt.OtherFocusReason)
+                w.hide()
+            return
+        r = self._dpr()
+        from PySide6.QtCore import QRect
+        w.setGeometry(QRect(round(x / r), round(y / r), round(gw / r), round(gh / r)))
+        if not w.isVisible():
+            w.show()
+        w.raise_()
+
+    def _dockOf(self, obj):
+        while obj is not None:
+            for i, w in enumerate(self._dockWidgets):
+                if w is not None and obj is w:
+                    return i
+            obj = obj.parent()
+        return -1
+
+    def syncWith(self, other: "LoupeMediaBoxWidget"):
+        """Zoom, pan and markers follow the other widget's (box.syncWith)."""
+        self.box.syncWith(other.box)
+
+    def unsync(self):
+        self.box.unsync()
+
+    def _fullscreenChanged(self, on):
+        # a child widget becomes its own window on its monitor and comes back to its place
+        if on and self._fs is None:
+            self._fs = (self.isWindow(), self.windowFlags(), self.geometry())
+            self._fsHost = None if self.isWindow() else self.window()  # (its menu bar shows on Alt)
+            if not self._fs[0]:
+                self.setWindowFlags(self._fs[1] | Qt.Window)
+            self._moveFullscreenTo(self._fullscreenTarget())
+            self.activateWindow()
+            self.setFocus(Qt.OtherFocusReason)
+        elif not on and self._fs is not None:
+            self._hideFullscreenMenu()
+            wasWindow, flags, geometry = self._fs
+            self._fs = None
+            if wasWindow:
+                self.showNormal()
+            else:
+                self.setWindowState(Qt.WindowNoState)
+                self.setWindowFlags(flags)
+                self.setGeometry(geometry)
+                self.show()
+        self.onFullscreenChange.emit(on)
+
+    def _fullscreenMenuRequested(self):
+        """Alt tapped in fullscreen: the host window's menus over the box (the same QActions)."""
+        menu = getattr(self, "_fsMenu", None)
+        if menu is not None and menu.isVisible():
+            self._hideFullscreenMenu()
+        else:
+            host = getattr(self, "_fsHost", None)
+            source = None
+            if isinstance(host, QMainWindow) and isinstance(host.menuWidget(), QMenuBar):
+                source = host.menuWidget()
+            elif host is not None:
+                source = host.findChild(QMenuBar)
+            if self._fs is not None and source is not None and source.actions():
+                if menu is None:
+                    menu = self._fsMenu = QMenuBar(self)
+                    menu.triggered.connect(lambda _a: self._hideFullscreenMenu())
+                for a in list(menu.actions()):
+                    menu.removeAction(a)
+                for a in source.actions():
+                    menu.addAction(a)
+                menu.setGeometry(0, 0, self.width(), menu.sizeHint().height())
+                menu.raise_()
+                menu.show()
+        self.onFullscreenMenuRequest.emit()
+
+    def _hideFullscreenMenu(self):
+        menu = getattr(self, "_fsMenu", None)
+        if menu is not None and menu.isVisible():
+            menu.hide()
+            self.setFocus(Qt.OtherFocusReason)
+
+    def _fullscreenTarget(self):
+        """box.fullscreenScreen (QGuiApplication.screens() index), else the widget's monitor."""
+        screens = QGuiApplication.screens()
+        i = self.box.fullscreenScreen
+        return screens[i] if 0 <= i < len(screens) else self.screen()
+
+    def _moveFullscreenTo(self, screen):
+        if screen is not None:
+            if self.isWindow() and self.windowState() & Qt.WindowFullScreen:
+                self.setWindowState(self.windowState() & ~Qt.WindowFullScreen)  # window managers move a normal window only
+            if self.windowHandle() is not None:
+                self.windowHandle().setScreen(screen)
+            self.setGeometry(screen.geometry())
+        self.showFullScreen()
+
+    def _fullscreenScreenChanged(self, index):
+        if self._fs is not None:  # already fullscreen: over to the new monitor
+            self._moveFullscreenTo(self._fullscreenTarget())
+        self.onFullscreenScreenChange.emit(index)
+
+    def _tick(self):
+        self.box.tick()
+        if not self.box.needsTick():
+            self._tickTimer.stop()
+
+    # ---- spec-style display properties ----
+    @property
+    def backgroundColor(self) -> Color:
+        return self.box.backgroundColor
+
+    @backgroundColor.setter
+    def backgroundColor(self, value):
+        self.box.backgroundColor = value
+
+    @property
+    def transparencyBackground(self):
+        return self.box.transparencyBackground
+
+    @transparencyBackground.setter
+    def transparencyBackground(self, value):
+        self.box.transparencyBackground = value
+
+    def addLayerFromFile(self, path) -> bool:
+        layer = self.layers.add()
+        layer.name = str(path)
+        return layer.load(path)
+
+    @staticmethod
+    def toQImage(image) -> QImage:
+        """loupemediabox.Image -> QImage (copy)."""
+        if image is None:
+            return QImage()
+        q = QImage(image.data, image.width, image.height, image.stride, QImage.Format_ARGB32_Premultiplied)
+        return q.copy()
+
+    def sizeHint(self):
+        from PySide6.QtCore import QSize
+        return QSize(640, 480)
+
+    # ---- internals ----
+    def _dpr(self) -> float:
+        return self.devicePixelRatioF()
+
+    def _index(self, layer) -> int:
+        i = self.layers.indexOf(layer)
+        return -1 if i is None else i
+
+    def _toCore(self, pos):
+        r = self._dpr()
+        return pos.x() * r, pos.y() * r
+
+    def _modifiers(self, m) -> Modifiers:
+        ctrl = bool(m & Qt.ControlModifier)
+        alt = bool(m & Qt.AltModifier)
+        altGr = self._altGrDown or bool(m & Qt.GroupSwitchModifier)
+        if sys.platform.startswith("win") and ctrl and alt:
+            # Windows reports AltGr as Ctrl+Alt; the right Alt key tells them apart.
+            if ctypes.windll.user32.GetKeyState(0xA5) & 0x8000:  # VK_RMENU
+                altGr, ctrl, alt = True, False, False
+        out = Modifiers.None_
+        if m & Qt.ShiftModifier:
+            out |= Modifiers.Shift
+        if ctrl:
+            out |= Modifiers.Ctrl
+        if alt:
+            out |= Modifiers.Alt
+        if altGr:
+            out |= Modifiers.AltGr
+        return out
+
+    def _syncViewport(self):
+        r = self._dpr()
+        self.box.setDevicePixelRatio(r)  # scales the built-in panel
+        self.box.setViewportSize(round(self.width() * r), round(self.height() * r))
+
+    # ---- Qt events ----
+    def _syncInputMethod(self):
+        """editing.textInput turns the input method on and off like a text field does (attribute +
+        QInputMethod.update); turned on silently, Wayland's text input swallows the keys."""
+        try:
+            on = bool(self.box.editing.textInput)
+        except Exception:  # the box is closed
+            return
+        if self.testAttribute(Qt.WA_InputMethodEnabled) == on:
+            return
+        self.setAttribute(Qt.WA_InputMethodEnabled, on)
+        if self.hasFocus():
+            QGuiApplication.inputMethod().update(Qt.ImEnabled | Qt.ImHints | Qt.ImCursorRectangle)
+
+    def _imeCursorRect(self):
+        """the host's caret (editing.setTextCursor), else the last press (logical pixels)"""
+        c = self.box.editing.textCursorInWidget()
+        if c is None:
+            p = getattr(self, "_typingAt", QPointF())
+            return QRectF(p.x(), p.y() - 10, 1, 20)
+        r = self.devicePixelRatioF()
+        return QRectF(c[0] / r, c[1] / r, c[2] / r, c[3] / r)
+
+    def inputMethodQuery(self, query):
+        if query == Qt.ImEnabled:
+            return bool(self.box.editing.textInput)
+        if query == Qt.ImHints:
+            return int((Qt.ImhMultiLine | Qt.ImhNoPredictiveText).value)
+        if query == Qt.ImCursorRectangle:
+            return self._imeCursorRect()
+        if query == Qt.ImSurroundingText:
+            return ""
+        if query in (Qt.ImCursorPosition, Qt.ImAnchorPosition):
+            return 0
+        return super().inputMethodQuery(query)
+
+    def paintEvent(self, _event):
+        self._syncInputMethod()  # (also when the host turned textInput on or off from elsewhere)
+        if self.box.editing.textInput and self.hasFocus():  # the caret moved: the IME windows follow
+            c = self._imeCursorRect()
+            if c != getattr(self, "_imeCursor", None):
+                self._imeCursor = c
+                QGuiApplication.inputMethod().update(Qt.ImCursorRectangle)
+        self._syncViewport()
+        w, h = self.box.viewportSize()
+        if w <= 0 or h <= 0:
+            return
+        if self._frame is None or self._frame.width() != w or self._frame.height() != h:
+            self._frame = QImage(w, h, QImage.Format_ARGB32_Premultiplied)
+        self._frame.setDevicePixelRatio(self._dpr())
+        bits = self._frame.bits()  # writable memoryview: the core renders straight into the QImage
+        self.box.render(ctypes.addressof(ctypes.c_char.from_buffer(bits)), w, h, self._frame.bytesPerLine())
+        del bits
+        p = QPainter(self)
+        p.drawImage(0, 0, self._frame)
+        self._drawMessages(p)
+        p.end()
+
+    def _drawMessages(self, p):
+        msgs = self.box.messages()
+        if not msgs:
+            return
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QFontMetrics
+        p.setRenderHint(QPainter.Antialiasing)
+        fm = QFontMetrics(self.font())
+        pad, gap = 8, 6
+        line_h = fm.height() + 2 * pad
+        y = (self.height() - (len(msgs) * line_h + (len(msgs) - 1) * gap)) // 2
+        for m in msgs:
+            text = fm.elidedText(m, Qt.ElideMiddle, max(40, self.width() - 40))
+            w = fm.horizontalAdvance(text) + 2 * pad
+            rect = QRectF((self.width() - w) / 2, y, w, line_h)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(0, 0, 0, 190))
+            p.drawRoundedRect(rect, 6, 6)
+            p.setPen(QColor(255, 255, 255))
+            p.drawText(rect, Qt.AlignCenter, text)
+            y += line_h + gap
+
+    def resizeEvent(self, event):
+        self._syncViewport()
+        super().resizeEvent(event)
+
+    def mousePressEvent(self, e):
+        self._hideFullscreenMenu()  # (a click into the picture closes the host's menus)
+        x, y = self._toCore(e.position())
+        used = self.box.processMousePress(x, y, _BUTTONS.get(e.button(), MouseButton.None_), self._modifiers(e.modifiers()))
+        self._typingAt = e.position()
+        self._syncInputMethod()  # (a text tool may have started typing)
+        if e.button() == Qt.RightButton:
+            self._rightClickUsed = used
+        if used:
+            e.accept()
+        else:
+            super().mousePressEvent(e)
+
+    def mouseDoubleClickEvent(self, e):
+        # Qt sends this instead of the second press
+        x, y = self._toCore(e.position())
+        used = self.box.processMouseDoubleClick(x, y, _BUTTONS.get(e.button(), MouseButton.None_), self._modifiers(e.modifiers()))
+        if e.button() == Qt.RightButton:
+            self._rightClickUsed = used
+        if used:
+            e.accept()
+        else:
+            super().mouseDoubleClickEvent(e)
+
+    def contextMenuEvent(self, e):
+        # a right click that removed a marker must not open a context menu
+        if e.reason() == QContextMenuEvent.Mouse and getattr(self, "_rightClickUsed", False):
+            self._rightClickUsed = False
+            e.accept()
+            return
+        super().contextMenuEvent(e)
+
+    def mouseMoveEvent(self, e):
+        x, y = self._toCore(e.position())
+        if self.box.processMouseMove(x, y, self._modifiers(e.modifiers())):
+            e.accept()
+        else:
+            super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        x, y = self._toCore(e.position())
+        used = self.box.processMouseRelease(x, y, _BUTTONS.get(e.button(), MouseButton.None_), self._modifiers(e.modifiers()))
+        self._syncInputMethod()
+        if used:
+            e.accept()
+        else:
+            super().mouseReleaseEvent(e)
+
+    def wheelEvent(self, e):
+        a = e.angleDelta()
+        notches = (a.y() if a.y() != 0 else a.x()) / 120.0
+        x, y = self._toCore(e.position())
+        if self.box.processWheel(x, y, notches, self._modifiers(e.modifiers())):
+            e.accept()
+        else:
+            super().wheelEvent(e)
+
+    def leaveEvent(self, e):
+        self.box.processMouseLeave()
+        super().leaveEvent(e)
+
+    @staticmethod
+    def _toKey(k) -> int:
+        k = int(k)
+        if ord("A") <= k <= ord("Z") or ord("0") <= k <= ord("9"):
+            return k  # same ASCII codes
+        if int(Qt.Key_F1) <= k <= int(Qt.Key_F12):
+            return 300 + k - int(Qt.Key_F1)
+        return _QT_KEYS.get(k, Key.Unknown)
+
+    def _keyEvent(self, e):
+        key = self._toKey(e.key())
+        mods = self._modifiers(e.modifiers())
+        if e.key() == Qt.Key_Backtab:
+            mods |= Modifiers.Shift
+        return key, mods, e.isAutoRepeat()
+
+    def event(self, e):
+        # at interpreter exit the box is freed (weakref.finalize) before Qt tears the widget
+        # down: its last events (focus out, hide) must not reach the freed box
+        if not self.box._finalizer.alive:
+            return False
+        # ShortcutOverride: a key the box uses goes to keyPressEvent instead of a window shortcut
+        if e.type() == QEvent.ShortcutOverride:
+            key, mods, _ = self._keyEvent(e)
+            # (while the host's text tool types: every key but Tab, Ctrl+C and letters too)
+            typing = self.box.editing.textInput and e.key() not in (Qt.Key_Tab, Qt.Key_Backtab)
+            if typing or (key not in (Key.Unknown, Key.Tab) and self.box.wantsKey(key, mods)):
+                e.accept()
+                return True
+        return super().event(e)
+
+    def eventFilter(self, watched, e):
+        if not self.box._finalizer.alive:
+            return False
+        t = e.type()
+        # dock area content: the pointer / keyboard focus in it keeps the area open
+        try:
+            docks = self._dockWidgets
+        except AttributeError:
+            return False
+        if t in (QEvent.Enter, QEvent.Leave):
+            for i, w in enumerate(docks):
+                if w is not None and watched is w:
+                    self.box.processDockHover(i, t == QEvent.Enter)
+        elif t in (QEvent.FocusIn, QEvent.FocusOut):
+            now = self._dockOf(QApplication.focusWidget())
+            if now != self._focusDock:
+                if self._focusDock >= 0:
+                    self.box.processDockFocus(self._focusDock, False)
+                if now >= 0:
+                    self.box.processDockFocus(now, True)
+                self._focusDock = now
+        # hotkeys.windowWide: keys of other widgets in this window, except text input
+        if t in (QEvent.KeyPress, QEvent.ShortcutOverride) and isinstance(watched, QWidget) and watched is not self:
+            try:
+                wide = self.box.hotkeys.windowWide and self.isVisible() and not self.box.editing.textInput
+            except Exception:  # the box is closed
+                return False
+            if (wide and watched.window() is self.window() and watched.isActiveWindow()
+                    and not watched.testAttribute(Qt.WA_InputMethodEnabled)):
+                key, mods, _ = self._keyEvent(e)
+                if key not in (Key.Unknown, Key.Tab) and self.box.wantsKey(key, mods):
+                    if t == QEvent.ShortcutOverride:
+                        e.accept()
+                        return False
+                    self.box.processKeyPress(key, mods, e.isAutoRepeat())
+                    return True
+        return False
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key_AltGr:
+            self._altGrDown = True
+        key, mods, rep = self._keyEvent(e)
+        self._syncInputMethod()
+        typing = self.box.editing.textInput
+        used = key != Key.Unknown and self.box.processKeyPress(key, mods, rep)
+        self._syncInputMethod()  # (Escape may have ended the typing)
+        # (Ctrl or Alt alone: a shortcut, not text; Ctrl+Alt is AltGr on Windows)
+        m = e.modifiers()
+        ctrl, alt = bool(m & (Qt.ControlModifier | Qt.MetaModifier)), bool(m & Qt.AltModifier)
+        if typing and ctrl == alt and e.text() and self.box.processTextInput(e.text()):
+            used = True
+        if used:
+            e.accept()
+            return
+        super().keyPressEvent(e)
+
+    def inputMethodEvent(self, e):
+        if e.commitString() and self.box.processTextInput(e.commitString()):
+            e.accept()
+            return
+        super().inputMethodEvent(e)
+
+    def keyReleaseEvent(self, e):
+        if e.key() == Qt.Key_AltGr:
+            self._altGrDown = False
+        key, mods, rep = self._keyEvent(e)
+        if key != Key.Unknown and self.box.processKeyRelease(key, mods, rep):
+            e.accept()
+            return
+        super().keyReleaseEvent(e)
+
+    def focusNextPrevChild(self, next):
+        # Qt asks here on Tab / Shift+Tab: the built-in panel's controls come first
+        if self.hasFocus() and self.box.processKeyPress(Key.Tab, Modifiers.None_ if next else Modifiers.Shift):
+            return True
+        return super().focusNextPrevChild(next)
+
+    def focusInEvent(self, e):
+        self._syncInputMethod()
+        reasons = {Qt.TabFocusReason: FocusReason.Tab, Qt.BacktabFocusReason: FocusReason.Backtab,
+                   Qt.MouseFocusReason: FocusReason.Mouse}
+        self.box.processFocusIn(reasons.get(e.reason(), FocusReason.Other))
+        super().focusInEvent(e)
+
+    def focusOutEvent(self, e):
+        self._altGrDown = False
+        self.box.processFocusOut()
+        super().focusOutEvent(e)

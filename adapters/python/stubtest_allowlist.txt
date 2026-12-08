@@ -1,0 +1,4 @@
+# mypy.stubtest: differences that are expected (tools/python/generate_stubs.py)
+# PySide6: Shiboken's metaclass and the generated meta object are not modeled in the stubs
+loupemediabox.qt.LoupeMediaBoxWidget
+loupemediabox.qt.LoupeMediaBoxWidget.staticMetaObject

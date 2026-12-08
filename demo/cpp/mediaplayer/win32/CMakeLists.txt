@@ -1,0 +1,12 @@
+add_executable(lmb_demo_mediaplayer_win32 WIN32 main.cpp)
+target_link_libraries(lmb_demo_mediaplayer_win32 PRIVATE lmb_win32 comctl32 comdlg32 shell32)
+lmb_set_warnings(lmb_demo_mediaplayer_win32)
+if(NOT MSVC)
+    target_compile_options(lmb_demo_mediaplayer_win32 PRIVATE -Wno-sign-conversion -Wno-conversion -Wno-missing-field-initializers)
+endif()
+if(LMB_BUILD_TESTS)
+    # (no FFmpeg under Wine: an animated GIF is the media)
+    add_test(NAME lmb_demo_mediaplayer_win32_selftest
+             COMMAND lmb_demo_mediaplayer_win32 --selftest ${PROJECT_SOURCE_DIR}/tests/data/gif/anim_keep.gif)
+    set_tests_properties(lmb_demo_mediaplayer_win32_selftest PROPERTIES ENVIRONMENT "LMB_AUDIO=none;LMB_HWDEC=off" TIMEOUT 300)
+endif()
