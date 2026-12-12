@@ -32,6 +32,23 @@
       }
     },
     {
+      "name": "linux-fuzz",
+      "displayName": "Linux libFuzzer + ASan/UBSan (clang; tools/fuzz/run_fuzz.py)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_FLAGS": "-fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer $env{LMB_CLANG_FLAGS}",
+        "CMAKE_CXX_FLAGS": "-fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer $env{LMB_CLANG_FLAGS}",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined $env{LMB_CLANG_FLAGS}",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined $env{LMB_CLANG_FLAGS}",
+        "LMB_BUILD_FUZZERS": "ON",
+        "LMB_BUILD_DEMOS": "OFF",
+        "LMB_WARNINGS_AS_ERRORS": "OFF"
+      }
+    },
+    {
       "name": "windows-cross",
       "displayName": "Windows (MinGW-w64 cross build from Linux, tests run with Wine)",
       "inherits": "base",
@@ -50,6 +67,7 @@
     { "name": "linux-debug",   "configurePreset": "linux-debug" },
     { "name": "linux-release", "configurePreset": "linux-release" },
     { "name": "linux-asan",    "configurePreset": "linux-asan" },
+    { "name": "linux-fuzz",    "configurePreset": "linux-fuzz", "targets": ["lmb_fuzz", "lmb_fuzz_replay"] },
     { "name": "windows-cross", "configurePreset": "windows-cross" },
     { "name": "windows-msvc",  "configurePreset": "windows-msvc", "configuration": "Release" }
   ],

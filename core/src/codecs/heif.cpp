@@ -343,7 +343,7 @@ Image decodeItem(const Heif& h, std::uint32_t id, const std::uint8_t* data, std:
         for (auto r = h.refs.equal_range("dimg"); r.first != r.second; ++r.first)
             if (r.first->second.first == id)
                 tiles = r.first->second.second;
-        if (ow == 0 || oh == 0 || std::uint64_t{ow} * oh > static_cast<std::uint64_t>(Image::maxPixels) ||
+        if (ow == 0 || oh == 0 || std::uint64_t{ow} * oh > static_cast<std::uint64_t>(decodeLimits().maxPixels) ||
             tiles.size() != static_cast<std::size_t>(rows * cols)) {
             error = "heif: damaged grid";
             return {};

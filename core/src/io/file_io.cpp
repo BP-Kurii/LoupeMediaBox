@@ -12,7 +12,46 @@ std::filesystem::path pathFromUtf8(const std::string& utf8) {
     return std::filesystem::path(u8);
 }
 
+namespace {
+bool regularFile(const std::string& pathUtf8, std::string& error) {
+    std::error_code ec;
+    const auto status = std::filesystem::status(pathFromUtf8(pathUtf8), ec);
+    if (ec || !std::filesystem::exists(status)) {
+        error = "cannot open file: " + pathUtf8;
+        return false;
+    }
+    if (!std::filesystem::is_regular_file(status)) {
+        error = "not a regular file: " + pathUtf8;
+        return false;
+    }
+    return true;
+}
+} // namespace
+
+bool isRemoteOrDevicePath(std::string_view p) {
+    const auto slash = [](char c) { return c == '/' || c == '\\'; };
+    if (p.size() >= 2 && slash(p[0]) && (slash(p[1]) || p[1] == '?'))
+        return true; // UNC, \\?\, \\.\, \??\ (and //x, which some systems also treat as a network path)
+    // a URL: scheme "://", or "file:" (one letter before ':' is a drive)
+    const std::size_t colon = p.find(':');
+    if (colon != std::string_view::npos && colon >= 2) {
+        bool scheme = true;
+        for (std::size_t i = 0; i < colon; ++i) {
+            const char c = p[i];
+            scheme = scheme && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (i > 0 && ((c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.')));
+        }
+        const std::string_view name = p.substr(0, colon);
+        const bool file = name.size() == 4 && (name[0] | 0x20) == 'f' && (name[1] | 0x20) == 'i' && (name[2] | 0x20) == 'l' &&
+                          (name[3] | 0x20) == 'e';
+        if (scheme && (file || p.substr(colon + 1, 2) == "//"))
+            return true;
+    }
+    return false;
+}
+
 bool readFile(const std::string& pathUtf8, std::vector<std::uint8_t>& out, std::string& error) {
+    if (!regularFile(pathUtf8, error))
+        return false;
     std::ifstream in(pathFromUtf8(pathUtf8), std::ios::binary | std::ios::ate);
     if (!in) {
         error = "cannot open file: " + pathUtf8;
@@ -33,6 +72,8 @@ bool readFile(const std::string& pathUtf8, std::vector<std::uint8_t>& out, std::
 }
 
 bool readFileHead(const std::string& pathUtf8, std::size_t maxBytes, std::vector<std::uint8_t>& out, std::string& error) {
+    if (!regularFile(pathUtf8, error))
+        return false;
     std::ifstream in(pathFromUtf8(pathUtf8), std::ios::binary);
     if (!in) {
         error = "cannot open file: " + pathUtf8;

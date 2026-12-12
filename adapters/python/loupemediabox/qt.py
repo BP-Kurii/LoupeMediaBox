@@ -13,7 +13,7 @@ pixel); the Qt signals report logical widget coordinates.
 import ctypes
 import sys
 
-from PySide6.QtCore import QCoreApplication, QEvent, QPointF, QRectF, Qt, QTimer, Signal as QtSignal
+from PySide6.QtCore import Property, QCoreApplication, QEvent, QPointF, QRectF, Qt, QTimer, Signal as QtSignal
 from PySide6.QtGui import QColor, QContextMenuEvent, QCursor, QGuiApplication, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenuBar, QWidget
 
@@ -62,6 +62,31 @@ def _qcursor(shape: CursorShape):
     if shape == CursorShape.Hidden:
         return QCursor(Qt.BlankCursor)
     return QCursor(Qt.ArrowCursor)
+
+
+def _QtProperty(path: str, kind):
+    """A Qt property forwarding to box.<path> (Qt Designer's property editor, .ui files,
+    QUiLoader); the same ones as the C++ widget's Q_PROPERTYs. Enums are ints there."""
+    part, _, name = path.rpartition(".")
+
+    def target(w):
+        return getattr(w.box, part) if part else w.box
+
+    if kind is QColor:
+        def getColor(w) -> QColor:
+            c = getattr(target(w), name)
+            return QColor(c.r, c.g, c.b, c.a)
+
+        def setColor(w, v) -> None:  # a QColor, or a Color / (r, g, b[, a]) like box.backgroundColor
+            setattr(target(w), name, Color(v.red(), v.green(), v.blue(), v.alpha()) if isinstance(v, QColor) else Color(*v))
+        return Property(QColor, getColor, setColor)
+
+    def get(w):
+        return kind(getattr(target(w), name))
+
+    def put(w, v) -> None:
+        setattr(target(w), name, v)
+    return Property(kind, get, put)
 
 
 _QT_KEYS = {
@@ -154,6 +179,20 @@ class LoupeMediaBoxWidget(QWidget):
     # dock areas (the widget places their content itself)
     onDockVisibilityChange = QtSignal(object, bool)    # DockSide, shown
     onBeforeDockShow = QtSignal(object, object)        # DockSide, cancel
+
+    # Qt properties for Qt Designer (see loupemediabox.designer); the core API is self.box.
+    # As in the C++ widget the color is a QColor here (box.backgroundColor gives a Color).
+    backgroundColor = _QtProperty("backgroundColor", QColor)
+    fitOnLoad = _QtProperty("zoom.fitOnLoad", bool)
+    autoFit = _QtProperty("zoom.autoFit", bool)
+    zoomLocked = _QtProperty("zoom.zoomLocked", bool)
+    panLocked = _QtProperty("zoom.panLocked", bool)
+    panLimit = _QtProperty("zoom.panLimit", int)                # PanLimit
+    downscaleFilter = _QtProperty("zoom.downscaleFilter", int)  # DownscaleFilter
+    controlPanelEnabled = _QtProperty("controlPanel.enabled", bool)
+    markersEnabled = _QtProperty("markers.enabled", bool)
+    minimapVisible = _QtProperty("minimap.visible", bool)
+    editingEnabled = _QtProperty("editing.enabled", bool)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -417,14 +456,6 @@ class LoupeMediaBoxWidget(QWidget):
             self._tickTimer.stop()
 
     # ---- spec-style display properties ----
-    @property
-    def backgroundColor(self) -> Color:
-        return self.box.backgroundColor
-
-    @backgroundColor.setter
-    def backgroundColor(self, value):
-        self.box.backgroundColor = value
-
     @property
     def transparencyBackground(self):
         return self.box.transparencyBackground

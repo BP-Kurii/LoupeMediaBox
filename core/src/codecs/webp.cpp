@@ -138,7 +138,8 @@ std::vector<AnimationFrame> decodeWebpFrames(const std::uint8_t* data, std::size
         error = "webp: not a WebP file";
         return frames;
     }
-    const std::size_t riff = std::min<std::size_t>(readLe32(data + 4) + 8, size);
+    // (a RIFF size below 4 would make riff - 12 wrap around)
+    const std::size_t riff = std::clamp<std::size_t>(std::size_t{readLe32(data + 4)} + 8, 12, size);
     const std::vector<Chunk> cs = chunks(data + 12, riff - 12);
     if (cs.empty()) {
         error = "webp: no chunks";
@@ -169,7 +170,7 @@ std::vector<AnimationFrame> decodeWebpFrames(const std::uint8_t* data, std::size
     // animation: frames on a canvas (starts transparent, like browsers)
     const int cw = static_cast<int>((readLe32(cs[0].data + 4) & 0xFFFFFFu) + 1);
     const int ch = static_cast<int>((cs[0].data[7] | (cs[0].data[8] << 8) | (cs[0].data[9] << 16)) + 1);
-    if (std::int64_t{cw} * ch > Image::maxPixels) {
+    if (std::int64_t{cw} * ch > decodeLimits().maxPixels) {
         error = "webp: canvas too large";
         return frames;
     }

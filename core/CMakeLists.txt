@@ -100,7 +100,8 @@ set(LMB_CORE_SOURCES
 
 set(LMB_PUBLIC_INCLUDES
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/generated>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/generated>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
 # Compiled once, used by both libraries below.
 add_library(lmb_core_obj OBJECT ${LMB_CORE_SOURCES})
@@ -117,8 +118,9 @@ if(BUILD_SHARED_LIBS)
     target_compile_definitions(lmb_core INTERFACE LMB_SHARED)
 endif()
 set_target_properties(lmb_core PROPERTIES
+    EXPORT_NAME core
     VERSION ${PROJECT_VERSION}
-    SOVERSION ${PROJECT_VERSION_MAJOR})
+    SOVERSION ${LMB_SOVERSION})
 
 # Static variant with the internal headers, only for the unit tests, so they
 # can test internals (inflate, decoders) that the shared library hides.

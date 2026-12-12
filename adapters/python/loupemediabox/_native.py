@@ -3,9 +3,11 @@
 The shared library is searched in this order:
 1. the environment variable LMB_CORE_LIBRARY (full path),
 2. next to this package (an installed copy),
-3. the build folders of the source tree (build/*/bin), newest first.
+3. the build folders of the source tree (build/*/bin), newest first,
+4. the system's library (installed by a package manager, e.g. liblmb_core.so.0.1).
 """
 import ctypes
+import ctypes.util
 import glob
 import os
 import sys
@@ -48,6 +50,9 @@ def _load():
         if sys.platform.startswith("win"):
             os.add_dll_directory(str(path.parent))
         return ctypes.CDLL(str(path))
+    system = ctypes.util.find_library("lmb_core")
+    if system:
+        return ctypes.CDLL(system)
     raise OSError(
         "LoupeMediaBox core library not found. Build it (cmake --build ...) or set "
         "LMB_CORE_LIBRARY to the full path of the shared library." + (f" Tried: {tried}" if tried else "")
@@ -231,6 +236,8 @@ lmb_image_width = _fn("lmb_image_width", ctypes.c_int, ctypes.c_void_p)
 lmb_image_height = _fn("lmb_image_height", ctypes.c_int, ctypes.c_void_p)
 lmb_image_data = _fn("lmb_image_data", ctypes.POINTER(ctypes.c_ubyte), ctypes.c_void_p)
 lmb_image_free = _fn("lmb_image_free", None, ctypes.c_void_p)
+lmb_set_decode_limits = _fn("lmb_set_decode_limits", None, ctypes.c_int64, ctypes.c_int64)
+lmb_get_decode_limits = _fn("lmb_get_decode_limits", None, ctypes.POINTER(ctypes.c_int64), ctypes.POINTER(ctypes.c_int64))
 lmb_box_create = _fn("lmb_box_create", B)
 lmb_box_destroy = _fn("lmb_box_destroy", None, B)
 

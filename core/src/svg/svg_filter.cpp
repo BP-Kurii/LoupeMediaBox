@@ -163,7 +163,9 @@ void blurAxis(Image& img, double sigma, bool horizontal) {
         return;
     }
     // Filter Effects 1: three box blurs approximate the Gaussian
-    const int d = static_cast<int>(std::floor(sigma * 3 * std::sqrt(2 * std::numbers::pi) / 4 + 0.5));
+    // (bounded before the conversion: a huge stdDeviation from the file)
+    const double dd = std::floor(sigma * 3 * std::sqrt(2 * std::numbers::pi) / 4 + 0.5);
+    const int d = dd < 65536.0 ? static_cast<int>(dd) : 65536;
     if (d % 2) {
         const int r = (d - 1) / 2;
         boxBlur(img, tmp, r, r, horizontal);

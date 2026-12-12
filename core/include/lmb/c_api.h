@@ -99,6 +99,12 @@ LMB_API int lmb_image_height(const lmb_image* image);
 LMB_API const uint8_t* lmb_image_data(const lmb_image* image);
 LMB_API void lmb_image_free(lmb_image* image);
 
+/* Limits for decoding files (process-wide): pixels of one picture (frame, layer, page) and of
+ * one file's layers or animation frames together. Values are clamped (1 <= max_pixels <= 2^28,
+ * max_total_pixels >= max_pixels). Lower them for files from untrusted sources. */
+LMB_API void lmb_set_decode_limits(int64_t max_pixels, int64_t max_total_pixels);
+LMB_API void lmb_get_decode_limits(int64_t* max_pixels, int64_t* max_total_pixels);
+
 LMB_API lmb_box* lmb_box_create(void);
 LMB_API void lmb_box_destroy(lmb_box* box);
 

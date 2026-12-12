@@ -113,7 +113,7 @@ Image decodeBmp(const std::uint8_t* data, std::size_t size, std::string& error) 
     const bool topDown = height < 0;
     if (topDown)
         height = -height;
-    if (width <= 0 || height <= 0 || width > 0x7FFFFFFF || height > 0x7FFFFFFF || width * height > Image::maxPixels) {
+    if (width <= 0 || height <= 0 || width > 0x7FFFFFFF || height > 0x7FFFFFFF || width * height > decodeLimits().maxPixels) {
         error = "bmp: invalid image size";
         return {};
     }

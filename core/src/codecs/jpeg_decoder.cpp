@@ -60,6 +60,8 @@ struct Huffman {
             valPtr[sz(len)] = k;
             minCode[sz(len)] = code;
             for (int i = 0; i < n; ++i, ++code, ++k) {
+                if (code >= (1 << len))
+                    return false; // over-subscribed (checked before the fast table is written)
                 if (len <= 9) {
                     const int shift = 9 - len;
                     for (int j = 0; j < (1 << shift); ++j) {
@@ -412,7 +414,7 @@ struct Decoder {
         dhp.height = readBe16(p + 1);
         dhp.width = readBe16(p + 3);
         const int n = p[5];
-        if (dhp.width == 0 || dhp.height == 0 || std::int64_t{dhp.width} * dhp.height > Image::maxPixels)
+        if (dhp.width == 0 || dhp.height == 0 || std::int64_t{dhp.width} * dhp.height > decodeLimits().maxPixels)
             return fail("invalid image size");
         if ((n != 1 && n != 3 && n != 4) || len < 6u + 3u * sz(n))
             return fail("unsupported number of components");
@@ -455,7 +457,7 @@ struct Decoder {
         const int n = p[5];
         if (width == 0 || height == 0)
             return fail("invalid image size (DNL marker not supported)");
-        if (std::int64_t{width} * height > Image::maxPixels)
+        if (std::int64_t{width} * height > decodeLimits().maxPixels)
             return fail("image too large");
         if ((n != 1 && n != 3 && n != 4) || len < 6u + 3u * sz(n))
             return fail("unsupported number of components");

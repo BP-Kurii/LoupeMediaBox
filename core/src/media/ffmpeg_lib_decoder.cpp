@@ -167,7 +167,7 @@ private:
 
 bool LibVideoDecoder::open(const std::string& path, VideoInfo& info, std::string& error, HardwareDecoding hw) {
     const FfmpegAbi& a = *f_.abi;
-    if (f_.avformat_open_input(&format_, path.c_str(), nullptr, nullptr) < 0 || !format_) {
+    if (openFfmpegInput(f_, &format_, path) < 0 || !format_) {
         format_ = nullptr;
         error = "ffmpeg: cannot open the file";
         return false;
@@ -411,7 +411,7 @@ bool LibVideoDecoder::convert(void* frame, Image& out, const std::function<Image
     const FfmpegAbi& a = *f_.abi;
     const int w = Ffmpeg::field<int>(frame, a.frWidth), h = Ffmpeg::field<int>(frame, a.frHeight);
     const int format = Ffmpeg::field<int>(frame, a.frFormat);
-    if (w <= 0 || h <= 0 || static_cast<std::int64_t>(w) * h > Image::maxPixels)
+    if (w <= 0 || h <= 0 || static_cast<std::int64_t>(w) * h > decodeLimits().maxPixels)
         return false;
     // the format's alpha flag and bits per channel (its name is the descriptor's first member)
     if (format != alphaFormat_) {
@@ -602,7 +602,7 @@ private:
 
 bool LibAudioDecoder::open(const std::string& path) {
     const FfmpegAbi& a = *f_.abi;
-    if (f_.avformat_open_input(&format_, path.c_str(), nullptr, nullptr) < 0 || !format_) {
+    if (openFfmpegInput(f_, &format_, path) < 0 || !format_) {
         format_ = nullptr;
         return false;
     }
@@ -718,7 +718,7 @@ std::vector<double> indexLibraryVideoFrames(const std::string& pathUtf8, const s
         return times;
     const FfmpegAbi& a = *f->abi;
     void* format = nullptr;
-    if (f->avformat_open_input(&format, pathUtf8.c_str(), nullptr, nullptr) < 0 || !format)
+    if (openFfmpegInput(*f, &format, pathUtf8) < 0 || !format)
         return times;
     void* packet = f->av_packet_alloc();
     const int stream = f->avformat_find_stream_info(format, nullptr) >= 0 && packet

@@ -589,6 +589,18 @@ int lmb_image_loader_name(int index, char* buf, int buf_size) {
 
 void lmb_reset_image_loaders(void) { LMB_GUARD_VOID(lmb::resetImageLoaders();) }
 
+void lmb_set_decode_limits(int64_t max_pixels, int64_t max_total_pixels) {
+    LMB_GUARD_VOID(lmb::setDecodeLimits({max_pixels, max_total_pixels});)
+}
+void lmb_get_decode_limits(int64_t* max_pixels, int64_t* max_total_pixels) {
+    LMB_GUARD_VOID(
+        const lmb::DecodeLimits l = lmb::decodeLimits();
+        if (max_pixels)
+            *max_pixels = l.maxPixels;
+        if (max_total_pixels)
+            *max_total_pixels = l.maxTotalPixels;)
+}
+
 struct lmb_image {
     lmb::Image image;
 };

@@ -43,7 +43,8 @@ std::vector<std::uint8_t> rasterizePolygons(const std::vector<std::vector<PointF
     std::vector<const Edge*> active;
     std::vector<std::pair<double, int>> crossings;
     std::size_t next = 0;
-    const int firstRow = std::max(0, static_cast<int>(std::floor(edges.front().y0)));
+    const double top = std::floor(edges.front().y0); // (huge for damaged paths)
+    const int firstRow = top >= 0.0 ? (top < height ? static_cast<int>(top) : height) : 0;
     constexpr float w = 1.0f / kSubY;
 
     for (int y = firstRow; y < height; ++y) {

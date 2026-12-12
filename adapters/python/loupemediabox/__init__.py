@@ -79,6 +79,9 @@ from .core import (
     TransparencyBackground,
     Zoom,
     ffmpegVersion,
+    DecodeLimits,
+    setDecodeLimits,
+    decodeLimits,
     version,
 )
 
@@ -90,5 +93,5 @@ __all__ = [
     "BlendMode", "BlendScope",
     "Cancelable", "Color", "Connection", "FillRule", "VectorPath", "CursorShape", "Image", "Interpolation", "Layer", "Layers", "LoupeMediaBox",
     "Modifiers", "MouseButton", "PanAxis", "PointerInfo", "Signal", "TransparencyBackground", "Zoom", "version",
-    "ControlPanel", "TimeRange", "ffmpegVersion", "Key", "FocusReason", "Dock", "DockMode", "DockRole", "Docks", "DockSide", "HardwareDecoding", "HotkeyAction", "Hotkeys", "KeyCombo", "Marker", "MarkerColorMode", "Markers", "MarkerStyle", "Minimap", "MinimapCorner", "Sync", "SyncMode",
+    "ControlPanel", "TimeRange", "ffmpegVersion", "DecodeLimits", "setDecodeLimits", "decodeLimits", "Key", "FocusReason", "Dock", "DockMode", "DockRole", "Docks", "DockSide", "HardwareDecoding", "HotkeyAction", "Hotkeys", "KeyCombo", "Marker", "MarkerColorMode", "Markers", "MarkerStyle", "Minimap", "MinimapCorner", "Sync", "SyncMode",
 ]

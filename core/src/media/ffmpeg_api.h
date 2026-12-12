@@ -81,6 +81,8 @@ struct Ffmpeg {
     unsigned (*avutil_version)();
     const void* (*av_pix_fmt_desc_get)(int format);
     int (*av_get_pix_fmt)(const char* name); // (pixel format numbers differ between versions: by name)
+    int (*av_dict_set)(void** dict, const char* key, const char* value, int flags);
+    void (*av_dict_free)(void** dict);
     // libswscale
     void* (*sws_getCachedContext)(void* ctx, int srcW, int srcH, int srcFormat, int dstW, int dstH, int dstFormat, int flags,
                                   void* srcFilter, void* dstFilter, const double* param);
@@ -115,6 +117,17 @@ struct Ffmpeg {
         return v;
     }
 };
+
+// The input FFmpeg opens for a local file: "file:" + the path, so FFmpeg never reads a name
+// like "concat:a|b", "subfile,..." or "http://..." as a protocol, and the ffmpeg/ffprobe
+// programs never read a name starting with '-' as an option.
+std::string ffmpegInput(const std::string& pathUtf8);
+// The only protocols FFmpeg may use, also for the files a playlist (HLS) or a concat list
+// names: local files. A crafted media file could otherwise make FFmpeg fetch URLs (telling
+// a server that the file was opened) or reach other protocols.
+inline constexpr const char* kFfmpegProtocols = "file";
+// avformat_open_input on ffmpegInput(path) with kFfmpegProtocols.
+int openFfmpegInput(const Ffmpeg& f, void** format, const std::string& pathUtf8);
 
 // The loaded FFmpeg (loaded once, thread-safe), or nullptr when no supported version was found.
 const Ffmpeg* ffmpeg();

@@ -31,7 +31,7 @@ Image decodeQoi(const std::uint8_t* data, std::size_t size, std::string& error) 
     const std::uint32_t w = readBe32(data + 4), h = readBe32(data + 8);
     const int channels = data[12];
     if (w == 0 || h == 0 || (channels != 3 && channels != 4) ||
-        std::uint64_t{w} * h > static_cast<std::uint64_t>(Image::maxPixels)) {
+        std::uint64_t{w} * h > static_cast<std::uint64_t>(decodeLimits().maxPixels)) {
         error = "qoi: invalid header";
         return {};
     }

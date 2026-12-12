@@ -410,7 +410,7 @@ bool parsePng(const std::uint8_t* data, std::size_t size, ParsedPng& out, std::s
                 error = "png: invalid image size";
                 return false;
             }
-            if (std::int64_t{info.width} * std::int64_t{info.height} > Image::maxPixels) {
+            if (std::int64_t{info.width} * std::int64_t{info.height} > decodeLimits().maxPixels) {
                 error = "png: image too large";
                 return false;
             }

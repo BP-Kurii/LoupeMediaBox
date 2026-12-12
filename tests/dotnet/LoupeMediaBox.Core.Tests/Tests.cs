@@ -130,6 +130,23 @@ static partial class T
         Check(Math.Abs(l2.MediaDuration - 2.0) < 0.05);
     }
 
+    [Test("decode limits: clamped, read back, restored")]
+    static void DecodeLimitsRoundTrip()
+    {
+        DecodeLimits before = Image.DecodeLimits;
+        Equal(1L << 28, before.MaxPixels);
+        try
+        {
+            Image.DecodeLimits = new DecodeLimits(1000, 10);
+            Equal(new DecodeLimits(1000, 1000), Image.DecodeLimits);
+        }
+        finally
+        {
+            Image.DecodeLimits = before;
+        }
+        Equal(before, Image.DecodeLimits);
+    }
+
     [Test("image loaders: a host format first in line, errors, unregister, reset")]
     static void ImageLoaderRegistry()
     {

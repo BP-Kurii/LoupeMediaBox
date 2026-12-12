@@ -744,6 +744,8 @@ struct Ctx {
     Style style;
     Viewport vp;
     int depth = 0;
+    int markerDepth = 0;  // markers inside marker content: each level multiplies the work by the vertex count
+    int patternDepth = 0; // patterns inside pattern tiles: each level renders a tile per shape
 };
 
 class Renderer {
@@ -1037,6 +1039,8 @@ private:
 
     // <pattern>: attributes and content follow href; the tile is rendered once at the device scale.
     bool resolvePattern(const Node& pat, double opacity, const std::optional<RectF>& bbox, const Ctx& ctx, PaintSource& out) const {
+        if (ctx.patternDepth >= 2) // (one level of patterns within patterns; deeper nesting grows exponentially)
+            return false;
         if (ctx.depth > kMaxDepth)
             return false;
         auto attr = [&](const char* name) -> const std::string* {
@@ -1074,7 +1078,9 @@ private:
         }
         // the tile's pixels: its size at the device scale (bounded)
         const double sx = std::hypot(space.a, space.b), sy = std::hypot(space.c, space.d);
-        const int tw = std::clamp(static_cast<int>(std::ceil(w * sx)), 1, 2048), th = std::clamp(static_cast<int>(std::ceil(h * sy)), 1, 2048);
+        // (clamped as doubles: huge or NaN sizes from the file)
+        const auto tileSide = [](double v) { return v >= 1.0 ? (v < 2048.0 ? static_cast<int>(v) : 2048) : 1; };
+        const int tw = tileSide(std::ceil(w * sx)), th = tileSide(std::ceil(h * sy));
         // the content: the first pattern of the href chain that has children
         const Node* content = &pat;
         for (int i = 0; content && content->children.empty() && i < 16; ++i) {
@@ -1085,6 +1091,8 @@ private:
         if (content) {
             Ctx c;
             c.depth = ctx.depth + 1;
+            c.patternDepth = ctx.patternDepth + 1;
+            c.markerDepth = ctx.markerDepth;
             c.vp = ctx.vp;
             applyStyle(*content, c);
             Affine inner = Affine::scale(tw / w, th / h);
@@ -1178,6 +1186,8 @@ private:
     }
 
     void drawMarkers(const VectorPath& path, const Ctx& ctx, Image& target, double opacity) const {
+        if (ctx.markerDepth >= 2) // (one level of markers within markers; deeper nesting grows exponentially)
+            return;
         const Style& st = ctx.style;
         if (st.markerStart.empty() && st.markerMid.empty() && st.markerEnd.empty())
             return;
@@ -1226,6 +1236,8 @@ private:
             const double c = std::cos(rot), s = std::sin(rot);
             Ctx mc;
             mc.depth = ctx.depth + 1;
+            mc.markerDepth = ctx.markerDepth + 1;
+            mc.patternDepth = ctx.patternDepth; // (else markers and patterns in turn would nest without end)
             if (mc.depth > kMaxDepth)
                 return;
             mc.vp = hasVb ? inner : Viewport{mw, mh};
@@ -1439,8 +1451,10 @@ private:
             }
         if (x0 > x1)
             return;
-        const int bx = std::max(0, static_cast<int>(std::floor(x0))), by = std::max(0, static_cast<int>(std::floor(y0)));
-        const int ex = std::min(target.width(), static_cast<int>(std::ceil(x1))), ey = std::min(target.height(), static_cast<int>(std::ceil(y1)));
+        // (clamped before the conversion: huge, infinite or NaN coordinates from the file)
+        const auto toPixel = [](double v, int hi) { return v >= 0 ? (v < hi ? static_cast<int>(v) : hi) : 0; };
+        const int bx = toPixel(std::floor(x0), target.width()), by = toPixel(std::floor(y0), target.height());
+        const int ex = toPixel(std::ceil(x1), target.width()), ey = toPixel(std::ceil(y1), target.height());
         if (ex <= bx || ey <= by)
             return;
         for (auto& p : polys)
@@ -1859,8 +1873,10 @@ private:
             x1 = std::max(x1, q.x);
             y1 = std::max(y1, q.y);
         }
-        const int bx = std::max(0, static_cast<int>(std::floor(x0))), by = std::max(0, static_cast<int>(std::floor(y0)));
-        const int ex = std::min(target.width(), static_cast<int>(std::ceil(x1))), ey = std::min(target.height(), static_cast<int>(std::ceil(y1)));
+        // (clamped before the conversion: huge, infinite or NaN coordinates from the file)
+        const auto toPixel = [](double v, int hi) { return v >= 0 ? (v < hi ? static_cast<int>(v) : hi) : 0; };
+        const int bx = toPixel(std::floor(x0), target.width()), by = toPixel(std::floor(y0), target.height());
+        const int ex = toPixel(std::ceil(x1), target.width()), ey = toPixel(std::ceil(y1), target.height());
         if (ex <= bx || ey <= by)
             return;
         for (auto* polys : {&rect, &irect})
@@ -2120,10 +2136,13 @@ private:
         };
         const Image result = svg::applyFilter(filter, buf, fc);
         // the visible part of the result (clipped to the region bounds)
-        for (int y = std::max(0, by); y < std::min(layer.height(), by + bh); ++y)
-            std::memcpy(layer.scanLine(y) + static_cast<std::size_t>(std::max(0, bx)) * 4u,
-                        result.scanLine(y - by) + static_cast<std::size_t>(std::max(0, bx) - bx) * 4u,
-                        static_cast<std::size_t>(std::min(layer.width(), bx + bw) - std::max(0, bx)) * 4u);
+        // (the region may lie wholly outside the layer: then nothing is copied)
+        const int cx0 = std::max(0, bx), cx1 = std::min({layer.width(), bx + bw, bx + result.width()});
+        const int cy1 = std::min({layer.height(), by + bh, by + result.height()});
+        if (cx1 > cx0)
+            for (int y = std::max(0, by); y < cy1; ++y)
+                std::memcpy(layer.scanLine(y) + static_cast<std::size_t>(cx0) * 4u, result.scanLine(y - by) + static_cast<std::size_t>(cx0 - bx) * 4u,
+                            static_cast<std::size_t>(cx1 - cx0) * 4u);
         return true;
     }
 
@@ -2350,6 +2369,24 @@ void cascade(const Node& n, SvgDocument::Impl& doc, const std::vector<Rule>& rul
         cascade(*c, doc, rules);
 }
 
+// A picture reference an SVG may follow: a file in the SVG's folder or below it. Nothing
+// absolute, no "..", no drive or URL scheme (':'), no network path: a file from elsewhere
+// must not make the viewer open other local files or contact a server.
+bool localReference(std::string_view ref) {
+    if (ref.empty() || ref.front() == '/' || ref.front() == '\\' || ref.find(':') != std::string_view::npos || isRemoteOrDevicePath(ref))
+        return false;
+    std::size_t start = 0;
+    while (start <= ref.size()) {
+        std::size_t end = ref.find_first_of("/\\", start);
+        if (end == std::string_view::npos)
+            end = ref.size();
+        if (ref.substr(start, end - start) == "..")
+            return false;
+        start = end + 1;
+    }
+    return true;
+}
+
 void decodeImages(const Node& n, SvgDocument::Impl& doc) {
     if (localName(n.name) == "image" || localName(n.name) == "feImage")
         if (const std::string* h = href(n); h && trim(*h).substr(0, 1) != "#") {
@@ -2359,7 +2396,7 @@ void decodeImages(const Node& n, SvgDocument::Impl& doc) {
                 const std::size_t comma = ref.find(',');
                 if (comma != std::string_view::npos && ref.substr(0, comma).find(";base64") != std::string_view::npos)
                     bytes = base64Decode(ref.substr(comma + 1));
-            } else if (!doc.baseDir.empty() && ref.find("://") == std::string_view::npos && !ref.empty() && ref.front() != '/') {
+            } else if (!doc.baseDir.empty() && localReference(ref)) {
                 std::string err;
                 readFile(doc.baseDir + "/" + std::string(ref), bytes, err);
             }

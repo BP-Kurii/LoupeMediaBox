@@ -135,6 +135,11 @@ Image loadWith(const IImageLoader& loader, const std::uint8_t* data, std::size_t
         Image img = loader.load(data, size, error);
         if (img.isNull() && error.empty())
             error = loader.name() + ": cannot decode image";
+        // (also for loaders that render at a size of their own: SVG, EPS, a host's)
+        if (std::int64_t{img.width()} * img.height() > decodeLimits().maxPixels) {
+            error = loader.name() + ": the picture is larger than the decode limit";
+            return {};
+        }
         return img;
     } catch (const std::exception& e) {
         error = loader.name() + ": " + e.what();

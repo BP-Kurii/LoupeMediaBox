@@ -112,7 +112,8 @@ std::vector<FlatContour> flattenPath(const VectorPath& path, double tolerance) {
     };
     // Segments so that the deviation from the curve stays below `tol`.
     auto segmentsFor = [&](double hullLength) {
-        return std::clamp(static_cast<int>(std::ceil(std::sqrt(hullLength / (8.0 * tol)) * 2.0)), 1, 4096);
+        const double n = std::ceil(std::sqrt(hullLength / (8.0 * tol)) * 2.0); // (NaN or huge for damaged paths)
+        return n >= 1.0 ? (n < 4096.0 ? static_cast<int>(n) : 4096) : 1;
     };
     for (const VectorPath::Element& e : path.elements()) {
         switch (e.command) {

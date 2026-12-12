@@ -250,7 +250,7 @@ static Image decodeTiffPixels(const std::uint8_t* data, std::size_t size, std::s
     };
 
     const std::uint32_t W = get(256, 0), H = get(257, 0);
-    if (W == 0 || H == 0 || std::uint64_t{W} * H > static_cast<std::uint64_t>(Image::maxPixels))
+    if (W == 0 || H == 0 || std::uint64_t{W} * H > static_cast<std::uint64_t>(decodeLimits().maxPixels))
         return fail("invalid image size");
     const std::uint32_t spp = get(277, 1);
     const std::uint32_t bps = get(258, 1);
@@ -282,6 +282,11 @@ static Image decodeTiffPixels(const std::uint8_t* data, std::size_t size, std::s
     }
     const bool ycUnits = photometric == 6 && !jpeg && (ycHs != 1 || ycVs != 1);
     std::vector<std::uint8_t> ycY, ycCb, ycCr; // full-size planes of the subsampled layout
+    if (ycUnits) { // (allocated here: a file without any readable unit still gets gray planes)
+        ycY.assign(std::size_t{W} * H, 0);
+        ycCb.assign(std::size_t{W} * H, 128);
+        ycCr.assign(std::size_t{W} * H, 128);
+    }
 
     const bool tiled = find(322) != nullptr;
     const std::uint32_t tileW = tiled ? get(322, 0) : W;
@@ -369,11 +374,6 @@ static Image decodeTiffPixels(const std::uint8_t* data, std::size_t size, std::s
                 raw.resize(expected, 0);
 
                 if (ycUnits) { // each unit: hs*vs luma samples, then Cb, Cr
-                    if (ycY.empty()) {
-                        ycY.assign(std::size_t{W} * H, 0);
-                        ycCb.assign(std::size_t{W} * H, 128);
-                        ycCr.assign(std::size_t{W} * H, 128);
-                    }
                     for (std::uint32_t uy = 0; uy < unitsY; ++uy)
                         for (std::uint32_t ux = 0; ux < unitsX; ++ux) {
                             const std::uint8_t* u = raw.data() + (std::size_t{uy} * unitsX + ux) * unitBytes;

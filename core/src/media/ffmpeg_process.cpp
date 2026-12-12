@@ -19,6 +19,7 @@
 #include "io/file_io.h"
 #include "io/process.h"
 #include "media/audio_output.h"
+#include "media/ffmpeg_api.h"
 #include "media/media_decoder.h"
 #include "pixel_ops.h"
 
@@ -97,9 +98,9 @@ struct Probe {
 bool probe(const std::string& path, Probe& out, std::string& error) {
     const Programs& p = programs();
     std::string text;
-    if (!captureOutput({p.ffprobe, "-v", "error", "-show_entries",
+    if (!captureOutput({p.ffprobe, "-v", "error", "-protocol_whitelist", kFfmpegProtocols, "-show_entries",
                         "format=duration:stream=codec_type,width,height,avg_frame_rate,r_frame_rate,duration,pix_fmt", "-of", "default",
-                        path},
+                        ffmpegInput(path)},
                        30000, 1 << 20, text, error))
         return false;
     std::istringstream in(text);
@@ -270,8 +271,9 @@ private:
             argv.push_back("-hwaccel");
             argv.push_back(hw_ == HardwareDecoding::Auto || names.empty() ? "auto" : names.front());
         }
-        argv.push_back("-i");
-        argv.push_back(path_);
+        for (const char* a : {"-protocol_whitelist", kFfmpegProtocols, "-i"})
+            argv.push_back(a);
+        argv.push_back(ffmpegInput(path_));
         for (const char* a : {"-map", "0:v:0", "-an", "-sn", "-dn"})
             argv.push_back(a);
         procLevel_ = outLevel_;
@@ -323,8 +325,9 @@ public:
                 argv.push_back("-ss");
                 argv.push_back(number(startAt_));
             }
-            argv.push_back("-i");
-            argv.push_back(path_);
+            for (const char* a : {"-protocol_whitelist", kFfmpegProtocols, "-i"})
+                argv.push_back(a);
+            argv.push_back(ffmpegInput(path_));
             for (const char* a : {"-map", "0:a:0", "-vn", "-sn", "-dn", "-ac", "2", "-ar", "48000", "-f", "f32le", "-"})
                 argv.push_back(a);
             std::string error;
@@ -405,7 +408,7 @@ std::unique_ptr<VideoDecoder> openProcessVideoDecoder(const std::string& pathUtf
         return std::make_unique<ProcessVideoDecoder>(pathUtf8, 0, 0, 1.0, false, HardwareDecoding::Off); // unused, but a valid decoder
     }
     const int w = static_cast<int>(parseNumber(get(*v, "width"))), h = static_cast<int>(parseNumber(get(*v, "height")));
-    if (w <= 0 || h <= 0 || static_cast<std::int64_t>(w) * h > Image::maxPixels) {
+    if (w <= 0 || h <= 0 || static_cast<std::int64_t>(w) * h > decodeLimits().maxPixels) {
         error = "ffmpeg: unsupported video size";
         return nullptr;
     }
@@ -425,8 +428,8 @@ std::vector<double> indexProcessVideoFrames(const std::string& pathUtf8, const s
     if (!processBackendAvailable())
         return times;
     std::string error;
-    auto proc = ChildProcess::start({programs().ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",
-                                     "stream=start_time:packet=pts_time,dts_time,flags", "-of", "csv", pathUtf8},
+    auto proc = ChildProcess::start({programs().ffprobe, "-v", "error", "-protocol_whitelist", kFfmpegProtocols, "-select_streams", "v:0",
+                                     "-show_entries", "stream=start_time:packet=pts_time,dts_time,flags", "-of", "csv", ffmpegInput(pathUtf8)},
                                     error);
     if (!proc)
         return times;

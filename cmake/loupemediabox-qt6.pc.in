@@ -1,0 +1,11 @@
+prefix=${pcfiledir}/@LMB_PC_TO_PREFIX@
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: LoupeMediaBox Qt 6
+Description: LoupeMediaBox's Qt 6 widget (lmb::qt::LoupeMediaBoxWidget)
+URL: https://github.com/BP-Kurii/LoupeMediaBox
+Version: @PROJECT_VERSION@
+Requires: loupemediabox = @PROJECT_VERSION@ Qt6Widgets >= @LMB_QT_MIN_VERSION@
+Cflags: -I${includedir} @LMB_PC_QT_DEFINES@
+Libs: -L${libdir} -llmb_qt6

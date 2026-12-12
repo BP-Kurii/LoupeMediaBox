@@ -22,15 +22,16 @@ struct DValue {
     std::string unit; // UntF: "#Ang", "#Prc", "#Pxl", ...
     std::string text; // Text; Enum: the value; Object: the class id
     bool flag = false;
-    std::vector<std::pair<std::string, DValue>> items; // Object
+    std::vector<std::string> keys;                     // Object: the keys of `values`, in order
+    std::vector<DValue> values;                         // (no pair<string, DValue>: DValue is incomplete here)
     std::vector<DValue> list;                           // List
 
     const DValue* get(const char* key) const {
         if (type != Type::Object)
             return nullptr;
-        for (const auto& [k, v] : items)
-            if (k == key)
-                return &v;
+        for (std::size_t i = 0; i < keys.size(); ++i)
+            if (keys[i] == key)
+                return &values[i];
         return nullptr;
     }
 };
@@ -53,8 +54,9 @@ public:
             std::string k;
             if (!key(k))
                 return false;
-            out.items.emplace_back(std::move(k), DValue{});
-            if (!value(out.items.back().second, depth + 1))
+            out.keys.push_back(std::move(k));
+            out.values.emplace_back();
+            if (!value(out.values.back(), depth + 1))
                 return false;
         }
         return true;
@@ -850,8 +852,8 @@ struct Legacy {
     std::uint8_t u8() { return need(1) ? p[at++] : 0; }
     // a number: plain, or 16.16 fixed point (as some writers store it)
     double number() {
-        const auto v = static_cast<std::int32_t>(u32());
-        return std::abs(v) >= 65536 ? v / 65536.0 : static_cast<double>(v);
+        const std::int64_t v = static_cast<std::int32_t>(u32()); // (64 bits: abs of INT32_MIN)
+        return std::abs(v) >= 65536 ? static_cast<double>(v) / 65536.0 : static_cast<double>(v);
     }
     // a color: space (0 = RGB, 8 = gray) + four 16-bit components
     Color color(Color fallback) {

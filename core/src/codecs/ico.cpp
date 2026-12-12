@@ -109,7 +109,9 @@ std::vector<int> icoOrder(const std::uint8_t* data, std::size_t size) {
             h = readLe32s(d + 8) / 2;
             bits = readLe16(d + 14);
         }
-        scored.push_back({std::int64_t{w} * h * 64 + bits, i});
+        // (sizes clamped: a damaged entry's 32-bit size would overflow the score)
+        const auto side = [](int v) { return std::int64_t{std::clamp(v, 0, 1 << 20)}; };
+        scored.push_back({side(w) * side(h) * 64 + std::clamp(bits, 0, 64), i});
     }
     std::stable_sort(scored.begin(), scored.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
     std::vector<int> order;

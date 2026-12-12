@@ -71,4 +71,15 @@ private:
     std::shared_ptr<const std::vector<std::uint8_t>> exif_;
 };
 
+// Limits for decoding files (process-wide). A few bytes can announce a picture of hundreds of
+// megapixels or thousands of animation frames; these bound the memory and time one file can
+// take. Lower them where files come from anywhere (e-mail, the web) and big ones are not expected.
+struct DecodeLimits {
+    std::int64_t maxPixels = Image::maxPixels;            // one picture: a frame, a layer, a page
+    std::int64_t maxTotalPixels = std::int64_t{1} << 32;  // one file: its layers or animation frames together
+};
+// Clamped to 1 <= maxPixels <= Image::maxPixels and maxTotalPixels >= maxPixels.
+LMB_API void setDecodeLimits(const DecodeLimits& limits);
+LMB_API DecodeLimits decodeLimits();
+
 } // namespace lmb

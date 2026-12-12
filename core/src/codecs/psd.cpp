@@ -100,6 +100,9 @@ void unpredict(std::vector<std::uint8_t>& plane, std::size_t w, std::size_t rows
 Image planesToImage(const std::vector<std::vector<std::uint8_t>>& planes, std::uint32_t width, std::uint32_t height, std::size_t rowBytes,
                     int depth, int mode, std::uint32_t base, const std::uint8_t* palette, int transparentIndex, int alphaPlane, bool matted) {
     (void)base;
+    for (const auto& plane : planes) // a missing or short channel (damaged file): no picture
+        if (plane.size() < rowBytes * height)
+            return {};
     // sample (0..1 as double for 16/32 bit) -> 8 bit
     auto sample8 = [&](std::uint32_t c, std::size_t x, std::size_t y, bool colorChannel) -> std::uint8_t {
         const std::uint8_t* row = planes[c].data() + y * rowBytes;
@@ -208,7 +211,7 @@ const char* readHeader(const std::uint8_t* data, std::size_t size, Header& h) {
     h.mode = readBe16(data + 24);
     const std::uint32_t maxSide = h.psb ? 300000u : 30000u;
     if (h.channels < 1 || h.channels > 56 || h.width == 0 || h.height == 0 || h.width > maxSide || h.height > maxSide ||
-        std::uint64_t{h.width} * h.height > static_cast<std::uint64_t>(Image::maxPixels))
+        std::uint64_t{h.width} * h.height > static_cast<std::uint64_t>(decodeLimits().maxPixels))
         return "invalid header";
     if (h.depth != 1 && h.depth != 8 && h.depth != 16 && h.depth != 32)
         return "unsupported bit depth";
@@ -613,15 +616,33 @@ bool readLayerInfo(const std::uint8_t* d, std::size_t n, const Header& h, int de
         }
         recs.push_back(std::move(rec));
     }
+    // the layers together stay within decodeLimits().maxTotalPixels (pictures and masks)
+    std::uint64_t total = 0;
+    for (const Record& rec : recs) {
+        const auto side = [](std::int32_t from, std::int32_t to) {
+            return to > from ? std::min<std::uint64_t>(static_cast<std::uint64_t>(std::int64_t{to} - from), std::uint64_t{1} << 31) : 0;
+        };
+        total += side(rec.left, rec.right) * side(rec.top, rec.bottom) + side(rec.mLeft, rec.mRight) * side(rec.mTop, rec.mBottom);
+    }
+    if (total > static_cast<std::uint64_t>(decodeLimits().maxTotalPixels)) {
+        warnings.push_back("psd: the layers are larger than the decode limit");
+        return false;
+    }
     // channel image data, layer after layer
     for (Record& rec : recs) {
         PsdLayer& L = rec.layer;
-        const std::uint32_t w = rec.right > rec.left ? static_cast<std::uint32_t>(rec.right - rec.left) : 0u;
-        const std::uint32_t ht = rec.bottom > rec.top ? static_cast<std::uint32_t>(rec.bottom - rec.top) : 0u;
-        const std::uint32_t mw = rec.mRight > rec.mLeft ? static_cast<std::uint32_t>(rec.mRight - rec.mLeft) : 0u;
-        const std::uint32_t mh = rec.mBottom > rec.mTop ? static_cast<std::uint32_t>(rec.mBottom - rec.mTop) : 0u;
-        if (std::uint64_t{w} * ht > static_cast<std::uint64_t>(Image::maxPixels) || std::uint64_t{mw} * mh > static_cast<std::uint64_t>(Image::maxPixels))
+        // extents in 64 bits: the edges are any 32-bit values in a damaged file
+        const auto extent = [](std::int32_t from, std::int32_t to) {
+            return to > from ? static_cast<std::uint64_t>(std::int64_t{to} - from) : std::uint64_t{0};
+        };
+        const std::uint64_t w64 = extent(rec.left, rec.right), h64 = extent(rec.top, rec.bottom);
+        const std::uint64_t mw64 = extent(rec.mLeft, rec.mRight), mh64 = extent(rec.mTop, rec.mBottom);
+        constexpr std::uint64_t kMaxSide = std::uint64_t{1} << 30; // (Image sizes are int)
+        if (w64 > kMaxSide || h64 > kMaxSide || mw64 > kMaxSide || mh64 > kMaxSide ||
+            w64 * h64 > static_cast<std::uint64_t>(decodeLimits().maxPixels) || mw64 * mh64 > static_cast<std::uint64_t>(decodeLimits().maxPixels))
             return false;
+        const auto w = static_cast<std::uint32_t>(w64), ht = static_cast<std::uint32_t>(h64);
+        const auto mw = static_cast<std::uint32_t>(mw64), mh = static_cast<std::uint32_t>(mh64);
         std::vector<std::vector<std::uint8_t>> planes(h.base);
         std::vector<std::uint8_t> alpha, mask, plane;
         bool haveAlpha = false;

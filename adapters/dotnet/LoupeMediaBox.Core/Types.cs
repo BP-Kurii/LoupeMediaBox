@@ -110,6 +110,17 @@ public sealed class Image
             Native.lmb_image_free(h);
         }
     }
+    /// <summary>Limits for decoding files (process-wide). Lower them for files from untrusted sources.</summary>
+    public static unsafe DecodeLimits DecodeLimits
+    {
+        get
+        {
+            long px, total;
+            Native.lmb_get_decode_limits(&px, &total);
+            return new DecodeLimits(px, total);
+        }
+        set => Native.lmb_set_decode_limits(value.MaxPixels, value.MaxTotalPixels);
+    }
     /// <summary>The straight color of a pixel.</summary>
     public Color PixelColor(int x, int y)
     {
@@ -238,3 +249,8 @@ public static class Library
     /// <summary>The FFmpeg in use, "" when none was found.</summary>
     public static unsafe string FfmpegVersion => Strings.Read((p, n) => Native.lmb_ffmpeg_version((byte*)p, n));
 }
+
+/// <summary>Limits for decoding files: pixels of one picture (frame, layer, page) and of one
+/// file's layers or animation frames together. Clamped: 1 &lt;= MaxPixels &lt;= 2^28,
+/// MaxTotalPixels &gt;= MaxPixels.</summary>
+public readonly record struct DecodeLimits(long MaxPixels = 1L << 28, long MaxTotalPixels = 1L << 32);

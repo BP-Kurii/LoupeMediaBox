@@ -1,0 +1,11 @@
+prefix=${pcfiledir}/@LMB_PC_TO_PREFIX@
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: LoupeMediaBox
+Description: Picture box for images, video and audio (the core and its C API)
+URL: https://github.com/BP-Kurii/LoupeMediaBox
+Version: @PROJECT_VERSION@
+Cflags: -I${includedir} @LMB_PC_CORE_DEFINES@
+Libs: -L${libdir} -llmb_core
+Libs.private: -lpthread @LMB_PC_DL@

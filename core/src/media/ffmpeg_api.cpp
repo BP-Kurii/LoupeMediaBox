@@ -60,7 +60,8 @@ std::unique_ptr<Loaded> tryVersion(const FfmpegAbi& abi, const std::string& dir)
         bind(l->avutil, "av_frame_clone", f.av_frame_clone) &&
         bind(l->avutil, "av_opt_set_int", f.av_opt_set_int) && bind(l->avutil, "av_log_set_level", f.av_log_set_level) &&
         bind(l->avutil, "avutil_version", f.avutil_version) && bind(l->avutil, "av_pix_fmt_desc_get", f.av_pix_fmt_desc_get) &&
-        bind(l->avutil, "av_get_pix_fmt", f.av_get_pix_fmt) && bind(l->swscale, "sws_getCachedContext", f.sws_getCachedContext) &&
+        bind(l->avutil, "av_get_pix_fmt", f.av_get_pix_fmt) && bind(l->avutil, "av_dict_set", f.av_dict_set) &&
+        bind(l->avutil, "av_dict_free", f.av_dict_free) && bind(l->swscale, "sws_getCachedContext", f.sws_getCachedContext) &&
         bind(l->swscale, "sws_scale", f.sws_scale) && bind(l->swscale, "sws_freeContext", f.sws_freeContext) &&
         bind(l->swresample, "swr_alloc_set_opts2", f.swr_alloc_set_opts2) && bind(l->swresample, "swr_init", f.swr_init) &&
         bind(l->swresample, "swr_convert", f.swr_convert) && bind(l->swresample, "swr_free", f.swr_free) &&
@@ -88,6 +89,16 @@ std::atomic<bool> disabledForTests{false};
 } // namespace
 
 void setFfmpegDisabledForTests(bool disabled) { disabledForTests = disabled; }
+
+std::string ffmpegInput(const std::string& pathUtf8) { return "file:" + pathUtf8; }
+
+int openFfmpegInput(const Ffmpeg& f, void** format, const std::string& pathUtf8) {
+    void* options = nullptr;
+    f.av_dict_set(&options, "protocol_whitelist", kFfmpegProtocols, 0);
+    const int result = f.avformat_open_input(format, ffmpegInput(pathUtf8).c_str(), nullptr, &options);
+    f.av_dict_free(&options); // (what the demuxer did not take)
+    return result;
+}
 
 const Ffmpeg* ffmpeg() {
     if (disabledForTests)

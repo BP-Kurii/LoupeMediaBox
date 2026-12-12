@@ -47,6 +47,7 @@ add_executable(lmb_tests
     test_docks.cpp
     test_adjustments.cpp
     test_audio.cpp
+    test_security.cpp
 )
 target_link_libraries(lmb_tests PRIVATE lmb_core_internal)
 target_compile_definitions(lmb_tests PRIVATE LMB_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
@@ -247,3 +248,27 @@ add_test(NAME lmb_public_api_tests COMMAND lmb_public_api_tests)
 # LMB_HWDEC=off for the adapter tests; lmb_tests clears LMB_HWDEC itself
 # (test_main.cpp) and runs its GPU test only with LMB_TEST_HWDEC=1.
 set_tests_properties(lmb_c_api_tests lmb_public_api_tests PROPERTIES ENVIRONMENT "LMB_HWDEC=off")
+
+# Installing into an empty prefix and building programs against it (find_package, pkg-config),
+# like a distribution package or a project using the installed library would.
+if(LMB_INSTALL AND UNIX AND NOT APPLE AND NOT CMAKE_CROSSCOMPILING AND BUILD_SHARED_LIBS AND NOT CMAKE_CXX_FLAGS MATCHES "-fsanitize")
+    set(_lmb_install_qt OFF)
+    if(TARGET lmb_qt6)
+        set(_lmb_install_qt ON)
+    endif()
+    set(_lmb_designer_dir "")
+    if(TARGET lmb_qt6_designer)
+        set(_lmb_designer_dir "${LMB_DESIGNER_PLUGIN_DIR}")
+    endif()
+    add_test(NAME lmb_install
+             COMMAND ${CMAKE_COMMAND} "-DBUILD_DIR=${PROJECT_BINARY_DIR}" "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/install_test"
+                     "-DVERSION=${PROJECT_VERSION}" "-DSOVERSION=${LMB_SOVERSION}" "-DLIBDIR=${CMAKE_INSTALL_LIBDIR}"
+                     "-DINCLUDEDIR=${CMAKE_INSTALL_INCLUDEDIR}" "-DGENERATOR=${CMAKE_GENERATOR}" "-DC_COMPILER=${CMAKE_C_COMPILER}"
+                     "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}" "-DWITH_QT6=${_lmb_install_qt}" "-DQT6_DIR=${Qt6_DIR}"
+                     "-DDESIGNER_DIR=${_lmb_designer_dir}" -P "${CMAKE_CURRENT_SOURCE_DIR}/install/run_install_test.cmake")
+    set_tests_properties(lmb_install PROPERTIES TIMEOUT 600)
+endif()
+
+# Fuzz targets: replayed over the test data and the saved findings in every build; with
+# LMB_BUILD_FUZZERS also as a libFuzzer program (tests/fuzz)
+add_subdirectory(fuzz)

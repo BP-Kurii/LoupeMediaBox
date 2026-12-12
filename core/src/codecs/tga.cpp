@@ -79,7 +79,7 @@ Image decodeTga(const std::uint8_t* data, std::size_t size, std::string& error) 
     const int type = h.imageType & ~8;
     const bool rle = (h.imageType & 8) != 0;
     const int alphaBits = h.descriptor & 15;
-    if (std::int64_t{h.width} * h.height > Image::maxPixels) {
+    if (std::int64_t{h.width} * h.height > decodeLimits().maxPixels) {
         error = "tga: image too large";
         return {};
     }

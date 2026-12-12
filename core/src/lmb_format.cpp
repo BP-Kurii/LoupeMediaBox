@@ -371,16 +371,22 @@ struct Loader {
         return img;
     }
 
-    // the source: relative to the .lmb first (moved together), then the absolute path
+    // the source: relative to the .lmb first (moved together), then the absolute path. The
+    // paths come from the file, so network and device paths are never touched (not even
+    // checked for existence: on Windows that alone sends the account's credentials to the server);
+    // the layer then shows its stored pixels.
     std::string findSource(const Json& src) {
         std::error_code ec;
         if (src["relative"].isString()) {
-            const fs::path p = (baseDir / detail::pathFromUtf8(src["relative"].toString())).lexically_normal();
-            if (fs::is_regular_file(p, ec))
+            const fs::path rel = detail::pathFromUtf8(src["relative"].toString());
+            const fs::path p = (baseDir / rel).lexically_normal();
+            if (!rel.has_root_name() && !rel.has_root_directory() && !detail::isRemoteOrDevicePath(src["relative"].toString()) &&
+                fs::is_regular_file(p, ec)) // (an .lmb opened from a share finds its neighbors there)
                 return toUtf8(p);
         }
-        const fs::path abs = detail::pathFromUtf8(src["path"].toString());
-        if (!src["path"].toString().empty() && fs::is_regular_file(abs, ec))
+        const std::string& path = src["path"].toString();
+        const fs::path abs = detail::pathFromUtf8(path);
+        if (!path.empty() && !detail::isRemoteOrDevicePath(path) && fs::is_regular_file(abs, ec))
             return toUtf8(abs);
         return std::string();
     }

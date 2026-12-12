@@ -36,7 +36,8 @@ bool lzwDecode(const std::vector<std::uint8_t>& data, int minCodeSize, std::size
     int bits = 0;
     std::size_t pos = 0;
     out.clear();
-    out.reserve(pixelCount);
+    // (not more than the data can give: a few bytes may announce a 65535 x 65535 frame)
+    out.reserve(std::min(pixelCount, data.size() * 16));
     std::vector<std::uint8_t> stack;
     while (out.size() < pixelCount) {
         while (bits < codeSize && pos < data.size()) {
@@ -122,7 +123,7 @@ std::vector<AnimationFrame> decodeGifFrames(const std::uint8_t* data, std::size_
     }
     const int W = readLe16(data + 6), H = readLe16(data + 8);
     const std::uint8_t flags = data[10];
-    if (W == 0 || H == 0 || std::int64_t{W} * H > Image::maxPixels) {
+    if (W == 0 || H == 0 || std::int64_t{W} * H > decodeLimits().maxPixels) {
         error = "gif: invalid image size";
         return frames;
     }
@@ -193,6 +194,11 @@ std::vector<AnimationFrame> decodeGifFrames(const std::uint8_t* data, std::size_
         }
         ++pos;
         std::vector<std::uint8_t> indexes;
+        if (std::int64_t{fw} * fh > decodeLimits().maxPixels) { // (like the canvas: a frame is never larger)
+            if (frames.empty())
+                error = "gif: frame too large";
+            break;
+        }
         if (!lzwDecode(lzw, minCode, static_cast<std::size_t>(fw) * static_cast<std::size_t>(fh), indexes)) {
             if (frames.empty()) {
                 error = "gif: invalid LZW data";

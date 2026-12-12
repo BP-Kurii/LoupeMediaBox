@@ -520,6 +520,24 @@ class Image(NamedTuple):
             n.lmb_image_free(h)
 
 
+class DecodeLimits(NamedTuple):
+    """Limits for decoding files (process-wide). A few bytes can announce a picture of hundreds
+    of megapixels or thousands of animation frames; lower these where files come from anywhere."""
+    maxPixels: int = 1 << 28          # one picture: a frame, a layer, a page
+    maxTotalPixels: int = 1 << 32     # one file: its layers or animation frames together
+
+
+def setDecodeLimits(limits: DecodeLimits) -> None:
+    """Sets the limits (clamped: 1 <= maxPixels <= 2**28, maxTotalPixels >= maxPixels)."""
+    n.lmb_set_decode_limits(int(limits.maxPixels), int(limits.maxTotalPixels))
+
+
+def decodeLimits() -> DecodeLimits:
+    px, total = ctypes.c_int64(), ctypes.c_int64()
+    n.lmb_get_decode_limits(ctypes.byref(px), ctypes.byref(total))
+    return DecodeLimits(px.value, total.value)
+
+
 class EnhanceStep(IntEnum):
     """The steps of a paused frame's enhanced still (StillEnhanceEvent.steps bits)."""
     Merge = 0

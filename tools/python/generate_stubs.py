@@ -168,6 +168,13 @@ def init_attributes(cls, known):
     return out
 
 
+def qt_property(node):
+    """`name = _QtProperty("path", kind)` in a class (loupemediabox.qt): a PySide6 Property."""
+    return (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+            and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)
+            and node.value.func.id == "_QtProperty" and len(node.value.args) == 2)
+
+
 def stub_class(cls, known, indent=""):
     lines = []
     bases = ", ".join(ast.unparse(b) for b in cls.bases)
@@ -186,6 +193,8 @@ def stub_class(cls, known, indent=""):
                 properties.setdefault(node.name, [rtype if rtype != "None" else "Any", False])
             elif any(d.endswith(".setter") for d in decos):
                 properties.setdefault(node.name, ["Any", False])[1] = True
+        elif qt_property(node):  # name = _QtProperty("path", kind): a Qt Property (read/write)
+            properties[node.targets[0].id] = [ast.unparse(node.value.args[1]), True]
     for node in cls.body:
         if isinstance(node, ast.ClassDef):
             body.extend(stub_class(node, known, indent + "    "))
@@ -204,6 +213,8 @@ def stub_class(cls, known, indent=""):
             for t in node.targets[0].elts:  # MOVE, LINE, ... = range(5)
                 if isinstance(t, ast.Name):
                     body.append(f"{indent}    {t.id}: int")
+        elif qt_property(node):
+            continue
         elif isinstance(node, (ast.Assign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             for t in targets:

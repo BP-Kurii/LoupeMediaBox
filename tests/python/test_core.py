@@ -146,6 +146,16 @@ class CoreTests(unittest.TestCase):
         finally:
             lmb.resetImageLoaders()
 
+    def test_decode_limits(self):
+        before = lmb.decodeLimits()
+        self.assertEqual(before.maxPixels, 1 << 28)
+        try:
+            lmb.setDecodeLimits(lmb.DecodeLimits(1000, 10))
+            self.assertEqual(lmb.decodeLimits(), lmb.DecodeLimits(1000, 1000))
+        finally:
+            lmb.setDecodeLimits(before)
+        self.assertEqual(lmb.decodeLimits(), before)
+
     def test_image_loaders(self):
         class Lmbx(lmb.ImageLoader):
             name = "LMBX"

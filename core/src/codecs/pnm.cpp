@@ -114,7 +114,7 @@ Image decodePnm(const std::uint8_t* data, std::size_t size, std::string& error) 
         }
         depth = (kind == 3 || kind == 6) ? 3 : 1;
     }
-    if (w == 0 || h == 0 || maxval == 0 || maxval > 65535 || std::uint64_t{w} * h > static_cast<std::uint64_t>(Image::maxPixels)) {
+    if (w == 0 || h == 0 || maxval == 0 || maxval > 65535 || std::uint64_t{w} * h > static_cast<std::uint64_t>(decodeLimits().maxPixels)) {
         error = "pnm: invalid size or maxval";
         return {};
     }

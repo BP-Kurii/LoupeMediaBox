@@ -448,6 +448,10 @@ public static unsafe partial class Native
     public static extern byte* lmb_image_data(IntPtr image);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_image_free")]
     public static extern void lmb_image_free(IntPtr image);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_set_decode_limits")]
+    public static extern void lmb_set_decode_limits(long max_pixels, long max_total_pixels);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_get_decode_limits")]
+    public static extern void lmb_get_decode_limits(long* max_pixels, long* max_total_pixels);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_box_create")]
     public static extern IntPtr lmb_box_create();
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_box_destroy")]

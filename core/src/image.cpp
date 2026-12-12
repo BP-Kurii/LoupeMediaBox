@@ -3,6 +3,7 @@
 #include "lmb/image.h"
 
 #include <algorithm>
+#include <atomic>
 
 #include "codecs/codecs.h"
 #include "io/file_io.h"
@@ -77,5 +78,18 @@ void Image::fill(Color c) {
     for (std::size_t i = 0; i < pixels_.size(); i += 4)
         std::copy(px, px + 4, pixels_.begin() + static_cast<std::ptrdiff_t>(i));
 }
+
+namespace {
+std::atomic<std::int64_t> limitPixels{Image::maxPixels};
+std::atomic<std::int64_t> limitTotalPixels{std::int64_t{1} << 32};
+} // namespace
+
+void setDecodeLimits(const DecodeLimits& limits) {
+    const std::int64_t px = std::clamp<std::int64_t>(limits.maxPixels, 1, Image::maxPixels);
+    limitPixels = px;
+    limitTotalPixels = std::max(limits.maxTotalPixels, px);
+}
+
+DecodeLimits decodeLimits() { return {limitPixels.load(), limitTotalPixels.load()}; }
 
 } // namespace lmb

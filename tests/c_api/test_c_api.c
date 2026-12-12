@@ -153,6 +153,18 @@ static void test_basics(void) {
     lmb_box_destroy(NULL);
     CHECK(lmb_layers_count(NULL) == 0);
     CHECK(lmb_zoom_set_double(NULL, LMB_ZOOM_FACTOR, 2.0) == -1);
+    /* decode limits: clamped, read back, restored */
+    int64_t px = 0, total = 0;
+    lmb_get_decode_limits(&px, &total);
+    CHECK(px == (int64_t)1 << 28);
+    CHECK(total >= px);
+    lmb_set_decode_limits(1000, 10);
+    int64_t px2 = 0, total2 = 0;
+    lmb_get_decode_limits(&px2, &total2);
+    CHECK(px2 == 1000);
+    CHECK(total2 == 1000);
+    lmb_set_decode_limits(px, total);
+    lmb_get_decode_limits(NULL, NULL);
 }
 
 static void test_zoom_and_events(void) {

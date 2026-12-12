@@ -62,15 +62,18 @@ inline void inverseWht(const std::int16_t* in, std::int16_t* out) {
 // RFC 6386 section 14.3: inverse DCT, added to the prediction in dst.
 inline void inverseDctAdd(const std::int16_t* in, std::uint8_t* dst, int stride) {
     constexpr int c1k = 20091, s1k = 35468;
+    // (a * k) >> 16 in 64 bits: damaged streams give coefficients whose product overflows an
+    // int; for valid ones the result is the same as libwebp's 32-bit arithmetic
+    const auto mul = [](int a, int k) { return static_cast<int>((std::int64_t{a} * k) >> 16); };
     int tmp[16];
     for (int i = 0; i < 4; ++i) {
         const int a1 = in[i] + in[8 + i];
         const int b1 = in[i] - in[8 + i];
-        int t1 = (in[4 + i] * s1k) >> 16;
-        int t2 = in[12 + i] + ((in[12 + i] * c1k) >> 16);
+        int t1 = mul(in[4 + i], s1k);
+        int t2 = in[12 + i] + (mul(in[12 + i], c1k));
         const int c1 = t1 - t2;
-        t1 = in[4 + i] + ((in[4 + i] * c1k) >> 16);
-        t2 = (in[12 + i] * s1k) >> 16;
+        t1 = in[4 + i] + (mul(in[4 + i], c1k));
+        t2 = mul(in[12 + i], s1k);
         const int d1 = t1 + t2;
         tmp[i] = a1 + d1;
         tmp[12 + i] = a1 - d1;
@@ -81,11 +84,11 @@ inline void inverseDctAdd(const std::int16_t* in, std::uint8_t* dst, int stride)
         const int* r = tmp + 4 * i;
         const int a1 = r[0] + r[2];
         const int b1 = r[0] - r[2];
-        int t1 = (r[1] * s1k) >> 16;
-        int t2 = r[3] + ((r[3] * c1k) >> 16);
+        int t1 = mul(r[1], s1k);
+        int t2 = r[3] + (mul(r[3], c1k));
         const int c1 = t1 - t2;
-        t1 = r[1] + ((r[1] * c1k) >> 16);
-        t2 = (r[3] * s1k) >> 16;
+        t1 = r[1] + (mul(r[1], c1k));
+        t2 = mul(r[3], s1k);
         const int d1 = t1 + t2;
         std::uint8_t* o = dst + i * stride;
         o[0] = static_cast<std::uint8_t>(clip255(o[0] + ((a1 + d1 + 4) >> 3)));

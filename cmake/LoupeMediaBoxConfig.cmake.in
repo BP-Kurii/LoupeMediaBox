@@ -1,0 +1,30 @@
+# CMake package of LoupeMediaBox:
+#
+#   find_package(LoupeMediaBox 0.1 REQUIRED)                    # LoupeMediaBox::core (C++ and C API)
+#   find_package(LoupeMediaBox 0.1 REQUIRED COMPONENTS qt6)     # + LoupeMediaBox::qt6 (the Qt 6 widget)
+#   find_package(LoupeMediaBox 0.1 REQUIRED COMPONENTS win32)   # + LoupeMediaBox::win32 (the Win32 control)
+#
+# Components are loaded only when asked for, so the core needs no Qt.
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+include("${CMAKE_CURRENT_LIST_DIR}/LoupeMediaBoxTargets.cmake")
+
+foreach(_lmb_component IN LISTS LoupeMediaBox_FIND_COMPONENTS)
+    set(_lmb_file "${CMAKE_CURRENT_LIST_DIR}/LoupeMediaBox_${_lmb_component}Targets.cmake")
+    if(NOT EXISTS "${_lmb_file}")
+        set(LoupeMediaBox_${_lmb_component}_FOUND FALSE)
+        continue()
+    endif()
+    if(_lmb_component STREQUAL "qt6")
+        find_dependency(Qt6 @LMB_QT_MIN_VERSION@ COMPONENTS Widgets)
+    endif()
+    include("${_lmb_file}")
+    set(LoupeMediaBox_${_lmb_component}_FOUND TRUE)
+endforeach()
+unset(_lmb_file)
+unset(_lmb_component)
+
+check_required_components(LoupeMediaBox)

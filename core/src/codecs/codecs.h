@@ -51,13 +51,16 @@ struct AnimationFrame {
 // the first one carries the file's color profile and EXIF. false: stop.
 using FrameSink = std::function<bool(AnimationFrame&&)>;
 // A decoder's next frame: into `frames`, or to `sink` (then `frames` keeps a placeholder with the delay).
+// false also once the file's frames reach decodeLimits().maxTotalPixels (all have the canvas's size).
 inline bool addFrame(std::vector<AnimationFrame>& frames, AnimationFrame frame, const FrameSink* sink) {
+    const std::int64_t pixels = std::int64_t{frame.image.width()} * frame.image.height();
+    const bool more = static_cast<std::int64_t>(frames.size() + 2) * pixels <= decodeLimits().maxTotalPixels;
     if (!sink) {
         frames.push_back(std::move(frame));
-        return true;
+        return more;
     }
     frames.push_back({Image(), frame.delayMs});
-    return (*sink)(std::move(frame));
+    return (*sink)(std::move(frame)) && more;
 }
 
 // the IDAT image; `deep` (optional): 16-bit files also as 16 bits (else left empty)
