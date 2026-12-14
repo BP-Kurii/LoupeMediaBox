@@ -16,6 +16,7 @@ option(LMB_WARNINGS_AS_ERRORS   "Treat compiler warnings as errors"  ON)
 option(LMB_BUILD_QT6_ADAPTER    "Build the Qt6 adapter (skipped if Qt6 is missing)" ON)
 option(LMB_BUILD_WIN32_ADAPTER  "Build the Win32 adapter (Windows only)" ON)
 option(LMB_HARDENING            "Hardening: fortified libc calls, stack protector, full RELRO, PIE; MSVC CFG/CET" ON)
+option(LMB_STATIC_CXX_RUNTIME   "Link libstdc++/libgcc into lmb_core (GCC/Clang on Linux; for the Python wheel)" OFF)
 option(LMB_BUILD_FUZZERS        "Build the libFuzzer targets (clang; preset linux-fuzz)" OFF)
 option(LMB_INSTALL              "Install rules (libraries, headers, CMake package, pkg-config, Designer plugin)" ${PROJECT_IS_TOP_LEVEL})
 

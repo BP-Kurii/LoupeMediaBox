@@ -3,8 +3,8 @@
        Pack them with tools/dotnet/pack_nuget.py. -->
   <PropertyGroup>
     <Version>1.0.0</Version>
-    <Authors>BP-Kurii</Authors>
-    <Copyright>Copyright 2026 the LoupeMediaBox authors</Copyright>
+    <Authors>Kurii</Authors>
+    <Copyright>Copyright 2026 Kurii</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>image;video;viewer;zoom;layers;media-player;picturebox;wpf;winforms;avalonia</PackageTags>
@@ -33,5 +33,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../../NOTICE" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 </Project>

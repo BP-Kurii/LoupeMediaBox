@@ -117,6 +117,10 @@ target_include_directories(lmb_core PUBLIC ${LMB_PUBLIC_INCLUDES})
 if(BUILD_SHARED_LIBS)
     target_compile_definitions(lmb_core INTERFACE LMB_SHARED)
 endif()
+# the Python wheel's library: only the C library from the system (any distribution with its glibc)
+if(LMB_STATIC_CXX_RUNTIME AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_options(lmb_core PRIVATE -static-libstdc++ -static-libgcc -Wl,--exclude-libs,ALL)
+endif()
 set_target_properties(lmb_core PROPERTIES
     EXPORT_NAME core
     VERSION ${PROJECT_VERSION}

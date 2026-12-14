@@ -53,10 +53,10 @@ def main():
         version = next(line.split()[1] for line in f if line.strip().startswith("VERSION "))
     want = {
         "Core": ["lib/net8.0/LoupeMediaBox.Core.dll", "lib/net8.0/LoupeMediaBox.Core.xml",
-                 "runtimes/win-x64/native/lmb_core.dll", "runtimes/linux-x64/native/liblmb_core.so", "README.md"],
-        "Wpf": ["lib/net8.0-windows7.0/LoupeMediaBox.Wpf.dll"],
-        "WinForms": ["lib/net8.0-windows7.0/LoupeMediaBox.WinForms.dll"],
-        "Avalonia": ["lib/net8.0/LoupeMediaBox.Avalonia.dll"],
+                 "runtimes/win-x64/native/lmb_core.dll", "runtimes/linux-x64/native/liblmb_core.so", "README.md", "NOTICE"],
+        "Wpf": ["lib/net8.0-windows7.0/LoupeMediaBox.Wpf.dll", "NOTICE"],
+        "WinForms": ["lib/net8.0-windows7.0/LoupeMediaBox.WinForms.dll", "NOTICE"],
+        "Avalonia": ["lib/net8.0/LoupeMediaBox.Avalonia.dll", "NOTICE"],
     }
     ok = True
     for name, files in want.items():
