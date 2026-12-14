@@ -6,7 +6,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>Lmb.Wpf</RootNamespace>
     <AssemblyName>LoupeMediaBox.Wpf</AssemblyName>
-    <PackageId>LoupeMediaBox.Wpf</PackageId>
+    <PackageId>Kurii.LoupeMediaBox.Wpf</PackageId>
     <Description>LoupeMediaBox as a WPF control: images, video and audio with zoom, pan, layers and a media player.</Description>
   </PropertyGroup>
   <ItemGroup>

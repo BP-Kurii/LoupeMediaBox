@@ -6,10 +6,14 @@ panel, markers, synchronized views, and hooks for editing tools. Windows x64 and
 
 | Package | What |
 |---|---|
-| `LoupeMediaBox.Core` | the box (`Lmb.LoupeMediaBox`) and the native library; no UI toolkit |
-| `LoupeMediaBox.Wpf` | `Lmb.Wpf.LoupeMediaBoxControl` |
-| `LoupeMediaBox.WinForms` | `Lmb.WinForms.LoupeMediaBoxControl` |
-| `LoupeMediaBox.Avalonia` | `Lmb.Avalonia.LoupeMediaBoxControl` (Windows and Linux) |
+| `Kurii.LoupeMediaBox` | the box (`Lmb.LoupeMediaBox`) and the native library; no UI toolkit |
+| `Kurii.LoupeMediaBox.Wpf` | `Lmb.Wpf.LoupeMediaBoxControl` |
+| `Kurii.LoupeMediaBox.WinForms` | `Lmb.WinForms.LoupeMediaBoxControl` |
+| `Kurii.LoupeMediaBox.Avalonia` | `Lmb.Avalonia.LoupeMediaBoxControl` (Windows and Linux) |
+
+```bash
+dotnet add package Kurii.LoupeMediaBox.Wpf     # brings Kurii.LoupeMediaBox along
+```
 
 ```csharp
 var view = new Lmb.Wpf.LoupeMediaBoxControl();
@@ -18,9 +22,11 @@ view.Zoom.ZoomFit();
 view.Box.ZoomChange += (_, e) => Console.WriteLine(e.Value);
 ```
 
-**Video and audio need FFmpeg** (versions 5 to 8, optional): on Windows a *shared* build
+**Video and audio need FFmpeg** (versions 5 to 9, optional): on Windows a *shared* build
 with its `bin` folder on `PATH` (or the DLLs next to the program), on Linux the system
 package (`sudo apt install ffmpeg`). Without it images work and media files show
 "ffmpeg not found". EPS/PDF use Ghostscript when it is installed.
+
+Documentation: https://github.com/BP-Kurii/LoupeMediaBox/blob/main/manual/integration-dotnet.md
 
 License: Apache 2.0.

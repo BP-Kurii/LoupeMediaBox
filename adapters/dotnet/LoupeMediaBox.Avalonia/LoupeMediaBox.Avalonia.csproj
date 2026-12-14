@@ -4,7 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>Lmb.Avalonia</RootNamespace>
     <AssemblyName>LoupeMediaBox.Avalonia</AssemblyName>
-    <PackageId>LoupeMediaBox.Avalonia</PackageId>
+    <PackageId>Kurii.LoupeMediaBox.Avalonia</PackageId>
     <Description>LoupeMediaBox as an Avalonia control (Windows, Linux): images, video and audio with zoom, pan, layers and a media player.</Description>
   </PropertyGroup>
   <ItemGroup>

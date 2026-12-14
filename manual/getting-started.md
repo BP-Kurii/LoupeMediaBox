@@ -115,13 +115,14 @@ Packagers can install single components: `Runtime`, `Qt6`, `Designer`, `Win32`, 
 ## Packages for Python and .NET
 
 - **Python:** `python3 tools/python/build_wheel.py` builds a wheel with the core library in
-  `dist/`. Install it with `pip install dist/loupemediabox-*.whl`. The package has no
+  `dist/`. Install it with `pip install dist/loupemediabox-*.whl` (the released package:
+  `pip install loupemediabox`). The package has no
   dependency of its own; PySide6 is needed only for `loupemediabox.qt`.
 - **.NET:** `python3 tools/dotnet/pack_nuget.py --win lmb_core.dll --linux liblmb_core.so`
-  builds NuGet packages into `dist/nuget`: `LoupeMediaBox.Core` (with the native library for
-  each platform under `runtimes/<rid>/native`), `LoupeMediaBox.Wpf`,
-  `LoupeMediaBox.WinForms` and `LoupeMediaBox.Avalonia`. You can also reference the projects
-  in `adapters/dotnet/` directly.
+  builds NuGet packages into `dist/nuget`: `Kurii.LoupeMediaBox` (with the native library for
+  each platform under `runtimes/<rid>/native`), `Kurii.LoupeMediaBox.Wpf`,
+  `Kurii.LoupeMediaBox.WinForms` and `Kurii.LoupeMediaBox.Avalonia`. You can also reference
+  the projects in `adapters/dotnet/` directly.
 
 ## How the native library is found
 

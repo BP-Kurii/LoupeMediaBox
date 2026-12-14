@@ -6,7 +6,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>Lmb.WinForms</RootNamespace>
     <AssemblyName>LoupeMediaBox.WinForms</AssemblyName>
-    <PackageId>LoupeMediaBox.WinForms</PackageId>
+    <PackageId>Kurii.LoupeMediaBox.WinForms</PackageId>
     <Description>LoupeMediaBox as a Windows Forms control: images, video and audio with zoom, pan, layers and a media player.</Description>
   </PropertyGroup>
   <ItemGroup>

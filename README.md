@@ -80,6 +80,10 @@ view.box().zoom.zoomFit();
 
 ### Python (PySide6)
 
+```bash
+pip install "loupemediabox[qt]"      # without [qt]: the core and the Tkinter widget
+```
+
 ```python
 from loupemediabox.qt import LoupeMediaBoxWidget
 
@@ -92,6 +96,10 @@ view.box.onZoomChange.connect(lambda factor: print(factor))
 `loupemediabox.tk.LoupeMediaBoxWidget` is the same for Tkinter (no Qt needed).
 
 ### .NET (WPF, WinForms, Avalonia)
+
+```bash
+dotnet add package Kurii.LoupeMediaBox.Wpf     # or Kurii.LoupeMediaBox.WinForms / .Avalonia
+```
 
 ```csharp
 var view = new Lmb.Wpf.LoupeMediaBoxControl();   // Lmb.WinForms / Lmb.Avalonia alike

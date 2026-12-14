@@ -11,6 +11,9 @@ Python/.NET APIs stay compatible within a major version.
 - Packages: the Python wheels and the NuGet packages carry the NOTICE file; copyright and
   author are "Kurii". The Python package was re-released as 1.0.0.post1 for this (the
   library is the same as in 1.0.0).
+- NuGet package IDs: `Kurii.LoupeMediaBox` (the core), `Kurii.LoupeMediaBox.Wpf`, `.WinForms`
+  and `.Avalonia` (nuget.org reserves the prefix "Loupe" for another vendor); assembly names
+  and namespaces are unchanged.
 - The Linux Python wheel is a `manylinux_2_38_x86_64` wheel whose library needs only the C
   library (CMake option `LMB_STATIC_CXX_RUNTIME`).
 

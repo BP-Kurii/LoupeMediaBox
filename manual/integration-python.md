@@ -17,6 +17,13 @@ needed, and it works with any Python 3.9+. The names are the same as in C++.
 ## Installing
 
 ```bash
+pip install loupemediabox                    # from PyPI: Linux x86-64 (glibc 2.38+), Windows x64
+pip install "loupemediabox[qt]"              # plus PySide6 for the Qt widget
+```
+
+From the source tree:
+
+```bash
 python3 tools/python/build_wheel.py          # builds dist/loupemediabox-<version>-py3-none-<platform>.whl
 pip install dist/loupemediabox-*.whl
 pip install PySide6                          # only for the Qt widget

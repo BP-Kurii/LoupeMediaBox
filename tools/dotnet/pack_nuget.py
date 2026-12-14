@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Packs the .NET packages into dist/nuget/: LoupeMediaBox.Core (with the native library for
-win-x64 and linux-x64), LoupeMediaBox.Wpf, LoupeMediaBox.WinForms, LoupeMediaBox.Avalonia,
-each with a .snupkg symbol package. Then checks what went in.
+"""Packs the .NET packages into dist/nuget/: Kurii.LoupeMediaBox (assembly LoupeMediaBox.Core,
+with the native library for win-x64 and linux-x64), Kurii.LoupeMediaBox.Wpf, .WinForms and
+.Avalonia, each with a .snupkg symbol package. Then checks what went in. (The package IDs
+carry the author's prefix: nuget.org reserves the prefix "Loupe" for another vendor.)
 
     python3 tools/dotnet/pack_nuget.py [--win path/to/lmb_core.dll] [--linux path/to/liblmb_core.so]
                                        [--repository-url https://github.com/<owner>/<repo>]
@@ -20,6 +21,8 @@ import zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PROJECTS = ["Core", "Wpf", "WinForms", "Avalonia"]
+PACKAGE_IDS = {"Core": "Kurii.LoupeMediaBox", "Wpf": "Kurii.LoupeMediaBox.Wpf",
+               "WinForms": "Kurii.LoupeMediaBox.WinForms", "Avalonia": "Kurii.LoupeMediaBox.Avalonia"}
 
 
 def dotnet():
@@ -60,7 +63,7 @@ def main():
     }
     ok = True
     for name, files in want.items():
-        path = os.path.join(args.out, "LoupeMediaBox.%s.%s.nupkg" % (name, version))
+        path = os.path.join(args.out, "%s.%s.nupkg" % (PACKAGE_IDS[name], version))
         if not os.path.exists(path):
             print("missing:", path, "(the .NET version differs from CMakeLists.txt's?)")
             ok = False

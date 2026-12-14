@@ -4,7 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>Lmb</RootNamespace>
     <AssemblyName>LoupeMediaBox.Core</AssemblyName>
-    <PackageId>LoupeMediaBox.Core</PackageId>
+    <PackageId>Kurii.LoupeMediaBox</PackageId>
     <Description>The LoupeMediaBox core for .NET: a picture box for images, video and audio (zoom, pan, layers, layer styles, a media player, editing hooks), with the native library for Windows x64 and Linux x64. The controls are in LoupeMediaBox.Wpf, .WinForms and .Avalonia.</Description>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>

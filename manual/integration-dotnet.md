@@ -14,12 +14,16 @@
 
 ## The packages
 
-| Assembly / NuGet package | Namespace | Contents | Platforms |
-|---|---|---|---|
-| `LoupeMediaBox.Core` | `Lmb` | the whole API (box, layers, events, images) and the native library | Windows, Linux |
-| `LoupeMediaBox.WinForms` | `Lmb.WinForms` | `LoupeMediaBoxControl` (a `Control`) | Windows |
-| `LoupeMediaBox.Wpf` | `Lmb.Wpf` | `LoupeMediaBoxControl` (a `FrameworkElement`) | Windows |
-| `LoupeMediaBox.Avalonia` | `Lmb.Avalonia` | `LoupeMediaBoxControl` (a `Panel`) | Windows, Linux, macOS |
+| NuGet package | Assembly | Namespace | Contents | Platforms |
+|---|---|---|---|---|
+| `Kurii.LoupeMediaBox` | `LoupeMediaBox.Core` | `Lmb` | the whole API (box, layers, events, images) and the native library | Windows, Linux |
+| `Kurii.LoupeMediaBox.WinForms` | `LoupeMediaBox.WinForms` | `Lmb.WinForms` | `LoupeMediaBoxControl` (a `Control`) | Windows |
+| `Kurii.LoupeMediaBox.Wpf` | `LoupeMediaBox.Wpf` | `Lmb.Wpf` | `LoupeMediaBoxControl` (a `FrameworkElement`) | Windows |
+| `Kurii.LoupeMediaBox.Avalonia` | `LoupeMediaBox.Avalonia` | `Lmb.Avalonia` | `LoupeMediaBoxControl` (a `Panel`) | Windows, Linux, macOS |
+
+```bash
+dotnet add package Kurii.LoupeMediaBox.Wpf      # or .WinForms / .Avalonia; Kurii.LoupeMediaBox comes along
+```
 
 All target .NET 8 and run on any newer .NET (tested with .NET 8, 10 and 11). The names are the C++ names in PascalCase; events drop the "on"
 (`onZoomChange` → `ZoomChange`).
