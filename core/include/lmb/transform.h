@@ -60,6 +60,7 @@ struct TransformSettings {
     bool flipHorizontal = false;       // mirrored left-right (in the layer, before the rotation)
     bool flipVertical = false;
     bool operator==(const TransformSettings&) const = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 class LMB_API LayerTransform {

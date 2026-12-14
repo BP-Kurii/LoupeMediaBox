@@ -1,0 +1,111 @@
+<Window x:Class="Lmb.Demo.MediaPlayer.PlayerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lmb="clr-namespace:Lmb.Wpf;assembly=LoupeMediaBox.Wpf"
+        Title="LoupeMediaBox Media Player" Width="1100" Height="700" AllowDrop="True" Drop="Window_Drop">
+    <Window.Resources>
+        <Style x:Key="SideButton" TargetType="Button">
+            <Setter Property="Margin" Value="0,4,4,0" />
+            <Setter Property="Padding" Value="6,2,6,2" />
+        </Style>
+    </Window.Resources>
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_Media">
+                <MenuItem Header="_Open…" InputGestureText="Ctrl+O" Click="Open_Click" />
+                <MenuItem Header="_Add to playlist…" Click="AddToPlaylist_Click" />
+                <MenuItem Header="Add as _layer…" InputGestureText="Ctrl+L" Click="AddLayer_Click" />
+                <MenuItem Header="Save _frame as…" InputGestureText="Ctrl+S" Click="SaveFrame_Click" />
+                <Separator />
+                <MenuItem Header="_Quit" Click="Quit_Click" />
+            </MenuItem>
+            <MenuItem Header="_Playback">
+                <MenuItem Header="Play / pause" Click="PlayPause_Click" />
+                <MenuItem Header="Stop" Click="Stop_Click" />
+                <MenuItem Header="Next frame" Click="NextFrame_Click" />
+                <MenuItem Header="Previous frame" Click="PrevFrame_Click" />
+                <Separator />
+                <MenuItem Header="Next in playlist" InputGestureText="Ctrl+PageDown" Click="NextInPlaylist_Click" />
+                <MenuItem Header="Previous in playlist" InputGestureText="Ctrl+PageUp" Click="PrevInPlaylist_Click" />
+                <Separator />
+                <MenuItem x:Name="speedMenu" Header="_Speed">
+                    <MenuItem Header="0.25x" Tag="0.25" IsCheckable="True" Click="Speed_Click" />
+                    <MenuItem Header="0.5x" Tag="0.5" IsCheckable="True" Click="Speed_Click" />
+                    <MenuItem Header="0.75x" Tag="0.75" IsCheckable="True" Click="Speed_Click" />
+                    <MenuItem Header="1x" Tag="1" IsCheckable="True" IsChecked="True" Click="Speed_Click" />
+                    <MenuItem Header="1.25x" Tag="1.25" IsCheckable="True" Click="Speed_Click" />
+                    <MenuItem Header="1.5x" Tag="1.5" IsCheckable="True" Click="Speed_Click" />
+                    <MenuItem Header="2x" Tag="2" IsCheckable="True" Click="Speed_Click" />
+                    <MenuItem Header="3x" Tag="3" IsCheckable="True" Click="Speed_Click" />
+                    <MenuItem Header="5x" Tag="5" IsCheckable="True" Click="Speed_Click" />
+                </MenuItem>
+                <MenuItem x:Name="repeatItem" Header="_Repeat" IsCheckable="True" Click="Repeat_Click" />
+                <MenuItem x:Name="autoPlayItem" Header="Start playing when loaded" IsCheckable="True" IsChecked="True" Click="AutoPlay_Click" />
+            </MenuItem>
+            <MenuItem Header="_Time ranges">
+                <MenuItem Header="Mark start (I)" Click="MarkStart_Click" />
+                <MenuItem Header="Mark end (O)" Click="MarkEnd_Click" />
+                <MenuItem Header="Select next (PgDn)" Click="SelectNextRange_Click" />
+                <MenuItem Header="Select previous (PgUp)" Click="SelectPrevRange_Click" />
+                <MenuItem Header="Delete selected (Del)" Click="DeleteRange_Click" />
+                <MenuItem Header="Clear all" Click="ClearRanges_Click" />
+                <Separator />
+                <MenuItem x:Name="playSelectedOnlyItem" Header="Play the selected range only" IsCheckable="True" Click="PlaySelectedOnly_Click" />
+                <MenuItem x:Name="rangesEnabledItem" Header="Time ranges enabled" IsCheckable="True" IsChecked="True" Click="RangesEnabled_Click" />
+            </MenuItem>
+            <MenuItem Header="_Audio">
+                <MenuItem x:Name="muteItem" Header="_Mute" IsCheckable="True" Click="Mute_Click" />
+                <MenuItem Header="Volume up" InputGestureText="Ctrl+Up" Click="VolumeUp_Click" />
+                <MenuItem Header="Volume down" InputGestureText="Ctrl+Down" Click="VolumeDown_Click" />
+            </MenuItem>
+            <MenuItem Header="_Video">
+                <MenuItem x:Name="stillItem" Header="Enhanced _still frame (paused)" IsCheckable="True" IsChecked="True" Click="Still_Click" />
+                <MenuItem Header="_Effects…" InputGestureText="Ctrl+E" Click="Effects_Click" />
+                <MenuItem Header="Rotate 90°" InputGestureText="Ctrl+R" Click="Rotate_Click" />
+                <Separator />
+                <MenuItem x:Name="hardwareOffItem" Header="Hardware decoding: off (CPU)" IsCheckable="True" IsChecked="True" Click="HardwareOff_Click" />
+                <MenuItem x:Name="hardwareAutoItem" Header="Hardware decoding: automatic (GPU)" IsCheckable="True" Click="HardwareAuto_Click" />
+            </MenuItem>
+            <MenuItem Header="V_iew">
+                <MenuItem Header="_Fullscreen" InputGestureText="F11" Click="Fullscreen_Click" />
+                <MenuItem Header="Fit" InputGestureText="Ctrl+0" Click="Fit_Click" />
+                <MenuItem Header="Original size" InputGestureText="Ctrl+1" Click="Original_Click" />
+                <Separator />
+                <MenuItem x:Name="builtinPanelItem" Header="Built-in control panel" IsCheckable="True" IsChecked="True" Click="BuiltinPanel_Click" />
+                <MenuItem x:Name="ownPanelItem" Header="Own control panel (WPF controls)" IsCheckable="True" Click="OwnPanel_Click" />
+                <MenuItem x:Name="hoverPreviewItem" Header="Timeline preview on hover" IsCheckable="True" IsChecked="True" Click="HoverPreview_Click" />
+                <MenuItem x:Name="minimapItem" Header="Minimap" IsCheckable="True" Click="Minimap_Click" />
+            </MenuItem>
+        </Menu>
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="status" Margin="6,2,6,2" />
+        </StatusBar>
+        <DockPanel DockPanel.Dock="Right" Width="260" Margin="4">
+            <CheckBox x:Name="loopCheck" DockPanel.Dock="Bottom" Content="Loop the playlist" Margin="0,4,0,0" />
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                <Button Content="Add…" Style="{StaticResource SideButton}" Click="AddToPlaylist_Click" />
+                <Button Content="Remove" Style="{StaticResource SideButton}" Click="RemoveFromPlaylist_Click" />
+                <Button Content="Clear" Style="{StaticResource SideButton}" Click="ClearPlaylist_Click" />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <TextBlock Text="Layers (top first)" />
+                <ListBox x:Name="LayerList" x:FieldModifier="public" Height="120" Margin="0,2,0,2" SelectionChanged="LayerList_SelectionChanged" />
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                    <TextBlock Text="Starts after (s)" Width="100" VerticalAlignment="Center" />
+                    <TextBox x:Name="DelayEdit" x:FieldModifier="public" Width="80" TextChanged="DelayEdit_TextChanged" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                    <TextBlock Text="Opacity (%)" Width="100" VerticalAlignment="Center" />
+                    <Slider x:Name="OpacityEdit" x:FieldModifier="public" Minimum="0" Maximum="100" Width="120" ValueChanged="OpacityEdit_ValueChanged" />
+                </StackPanel>
+                <CheckBox x:Name="visibleCheck" Content="Visible" Margin="0,2,0,2" Checked="VisibleCheck_Changed" Unchecked="VisibleCheck_Changed" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Add as layer…" Style="{StaticResource SideButton}" Click="AddLayer_Click" />
+                    <Button x:Name="removeLayerButton" Content="Remove" Style="{StaticResource SideButton}" Click="RemoveLayer_Click" />
+                </StackPanel>
+            </StackPanel>
+            <ListBox x:Name="playlist" MouseDoubleClick="Playlist_MouseDoubleClick" />
+        </DockPanel>
+        <lmb:LoupeMediaBoxControl x:Name="View" x:FieldModifier="public" AutoFit="True" DoubleClickAction="Fullscreen" />
+    </DockPanel>
+</Window>

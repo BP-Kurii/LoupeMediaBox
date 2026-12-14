@@ -1,0 +1,15 @@
+<Window x:Class="Lmb.Demo.MediaPlayer.EffectsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Effects" SizeToContent="WidthAndHeight" ResizeMode="NoResize">
+    <StackPanel Margin="8">
+        <!-- one row per effect, made in code from EffectList -->
+        <Grid x:Name="table">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+        </Grid>
+        <Button Content="Reset" Margin="0,8,0,0" HorizontalAlignment="Left" Padding="6,2,6,2" Click="Reset_Click" />
+    </StackPanel>
+</Window>

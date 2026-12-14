@@ -183,21 +183,25 @@ VectorPath pathOf(const Json& a) {
 
 // ---- saving ----
 struct Saver {
-    detail::ZipWriter& zip;
+    detail::ZipWriter* zip; // null: a description (no pixels, no profiles)
     const LmbSaveOptions& options;
     fs::path baseDir; // the .lmb's directory (for relative paths)
     int next = 0;
 
     // profiles/<name>.icc
     std::string addProfile(const std::string& name, const ColorProfile& profile) {
+        if (!zip)
+            return std::string();
         const std::string path = "profiles/" + name + ".icc";
-        zip.add(path, profile.iccData(), 6);
+        zip->add(path, profile.iccData(), 6);
         return path;
     }
 
     std::string addPng(const std::string& dir, int id, const Image& img, bool alpha) {
+        if (!zip)
+            return std::string();
         const std::string name = dir + "/" + std::to_string(id) + ".png";
-        zip.add(name, detail::encodePng(img, options.pngCompression, alpha), 0); // PNG is compressed (or not) itself
+        zip->add(name, detail::encodePng(img, options.pngCompression, alpha), 0); // PNG is compressed (or not) itself
         return name;
     }
 
@@ -230,7 +234,7 @@ struct Saver {
             j.set("delay", l.delay.get());
             j.set("volume", l.volume.get());
             j.set("colorManaged", l.colorManaged.get());
-            if (!l.colorProfile().isNull())
+            if (!l.colorProfile().isNull() && zip)
                 j.set("colorProfile", addProfile("layer" + std::to_string(id), l.colorProfile()));
             if (!l.source().empty()) {
                 std::error_code ec;
@@ -277,7 +281,7 @@ struct Saver {
                 j.set("text", std::move(tx));
             }
             // (a text layer is laid out again on load: its pixels only when asked for)
-            if (!l.image().isNull() && (options.layerImages || (l.source().empty() && !l.isText()) || l.pixelsModified())) {
+            if (zip && !l.image().isNull() && (options.layerImages || (l.source().empty() && !l.isText()) || l.pixelsModified())) {
                 j.set("image", addPng("layers", id, l.image(), true));
                 Json size = Json::array();
                 size.push(l.image().width());
@@ -294,7 +298,7 @@ struct Saver {
                 Json files = Json::array();
                 for (std::size_t k = 0; k < patterns.size(); ++k)
                     files.push(addPng("patterns", id * 1000 + static_cast<int>(k), *patterns[k], true));
-                if (!patterns.empty())
+                if (!patterns.empty() && zip)
                     j.set("stylePatterns", std::move(files));
             }
         }
@@ -302,7 +306,7 @@ struct Saver {
             Json m = Json::object();
             m.set("enabled", l.maskEnabled.get());
             m.set("inverted", l.maskInverted.get());
-            if (l.hasMask())
+            if (l.hasMask() && zip)
                 m.set("image", addPng("masks", id, l.mask(), false));
             if (l.hasVectorMask()) {
                 Json v = Json::object();
@@ -337,16 +341,20 @@ std::string isoTime(std::time_t t) {
 // ---- loading ----
 struct Loader {
     LoupeMediaBox& box;
-    const detail::ZipReader& zip;
+    const detail::ZipReader* zip; // null: a description (pictures only from their sources)
     fs::path baseDir;
     std::vector<std::string>& warnings;
 
     ColorProfile profile(const Json& name) {
         if (!name.isString())
             return {};
+        if (!zip) {
+            warnings.push_back(name.toString() + ": a description holds no files");
+            return {};
+        }
         std::vector<std::uint8_t> bytes;
         std::string error;
-        if (!zip.read(name.toString(), bytes, error)) {
+        if (!zip->read(name.toString(), bytes, error)) {
             warnings.push_back(error);
             return {};
         }
@@ -359,9 +367,13 @@ struct Loader {
     Image png(const Json& name) {
         if (!name.isString())
             return Image();
+        if (!zip) {
+            warnings.push_back(name.toString() + ": a description holds no files");
+            return Image();
+        }
         std::vector<std::uint8_t> bytes;
         std::string error;
-        if (!zip.read(name.toString(), bytes, error)) {
+        if (!zip->read(name.toString(), bytes, error)) {
             warnings.push_back(error);
             return Image();
         }
@@ -377,6 +389,12 @@ struct Loader {
     // the layer then shows its stored pixels.
     std::string findSource(const Json& src) {
         std::error_code ec;
+        if (src.isString()) { // (a description: one path, relative to its base directory or absolute)
+            Json both = Json::object();
+            both.set("relative", src.toString());
+            both.set("path", src.toString());
+            return findSource(both);
+        }
         if (src["relative"].isString()) {
             const fs::path rel = detail::pathFromUtf8(src["relative"].toString());
             const fs::path p = (baseDir / rel).lexically_normal();
@@ -415,11 +433,11 @@ struct Loader {
                 t.strokeColor = colorOf(tx["strokeColor"], t.strokeColor);
                 t.strokeWidth = tx["strokeWidth"].toNumber(0.0);
                 l.setText(t);
-            } else if (src.isObject() && j["modified"].toBool(false) && j.has("image")) { // edited: the saved pixels
+            } else if (src.isObject() && j["modified"].toBool(false) && j.has("image") && zip) { // edited: the saved pixels
                 l.setImage(png(j["image"]));
                 detail::LayerAccess::setSource(l, src["path"].toString());
-            } else if (src.isObject()) {
-                const std::string original = src["path"].toString();
+            } else if (src.isObject() || src.isString()) {
+                const std::string original = src.isString() ? src.toString() : src["path"].toString();
                 const std::string found = findSource(src);
                 if (found.empty()) {
                     warnings.push_back("missing: " + original + (j.has("image") ? " (the saved picture is shown)" : ""));
@@ -495,15 +513,10 @@ struct Loader {
     }
 };
 
-} // namespace
-
-bool Document::save(const std::string& path, const LmbSaveOptions& options, std::string* error) {
-    LoupeMediaBox& box = d_.box;
-    std::error_code ec;
-    const fs::path file = fs::absolute(detail::pathFromUtf8(path), ec);
-    detail::ZipWriter zip;
-    Saver saver{zip, options, file.parent_path(), 0};
-
+// The manifest of the box: everything but the pixels, which the saver puts into its ZIP
+// (none for a description). `whole` (a .lmb file) adds the view and the timeline position.
+Json manifestOf(detail::BoxImpl& d, Saver& saver, bool whole) {
+    LoupeMediaBox& box = d.box;
     Json m = Json::object();
     m.set("format", kFormatName);
     m.set("formatVersion", kFormatVersion);
@@ -511,28 +524,32 @@ bool Document::save(const std::string& path, const LmbSaveOptions& options, std:
     lib.set("version", LMB_VERSION_STRING);
     lib.set("revision", LMB_REVISION);
     m.set("library", std::move(lib));
-    m.set("saved", isoTime(std::time(nullptr)));
+    if (whole)
+        m.set("saved", isoTime(std::time(nullptr)));
 
     Json doc = Json::object();
-    doc.set("width", d_.document.size.width);
-    doc.set("height", d_.document.size.height);
-    doc.set("automatic", d_.document.automatic);
-    doc.set("channels", d_.document.channels);
-    doc.set("name", d_.document.name);
-    doc.set("globalLightAngle", d_.document.lightAngle);
-    doc.set("globalLightAltitude", d_.document.lightAltitude);
-    doc.set("revision", d_.document.revision + 1);
-    if (!d_.document.colorProfile.isNull())
-        doc.set("colorProfile", saver.addProfile("document", d_.document.colorProfile));
+    doc.set("width", d.document.size.width);
+    doc.set("height", d.document.size.height);
+    doc.set("automatic", d.document.automatic);
+    doc.set("channels", d.document.channels);
+    doc.set("name", d.document.name);
+    doc.set("globalLightAngle", d.document.lightAngle);
+    doc.set("globalLightAltitude", d.document.lightAltitude);
+    if (whole)
+        doc.set("revision", d.document.revision + 1);
+    if (!d.document.colorProfile.isNull() && saver.zip)
+        doc.set("colorProfile", saver.addProfile("document", d.document.colorProfile));
     m.set("document", std::move(doc));
 
-    Json view = Json::object();
-    view.set("factor", box.zoom.factor.get());
-    view.set("offsetX", box.zoom.offsetX.get());
-    view.set("offsetY", box.zoom.offsetY.get());
-    view.set("viewportWidth", d_.viewport.width);
-    view.set("viewportHeight", d_.viewport.height);
-    m.set("view", std::move(view));
+    if (whole) {
+        Json view = Json::object();
+        view.set("factor", box.zoom.factor.get());
+        view.set("offsetX", box.zoom.offsetX.get());
+        view.set("offsetY", box.zoom.offsetY.get());
+        view.set("viewportWidth", d.viewport.width);
+        view.set("viewportHeight", d.viewport.height);
+        m.set("view", std::move(view));
+    }
 
     Json display = Json::object();
     display.set("backgroundColor", colorText(box.backgroundColor.get()));
@@ -548,8 +565,10 @@ bool Document::save(const std::string& path, const LmbSaveOptions& options, std:
 
     ControlPanel& cp = box.controlPanel;
     Json play = Json::object();
-    play.set("currentTime", cp.currentTime.get()); // the exact double: seeking back shows the same frame
-    play.set("duration", cp.duration());
+    if (whole) {
+        play.set("currentTime", cp.currentTime.get()); // the exact double: seeking back shows the same frame
+        play.set("duration", cp.duration());
+    }
     play.set("volume", cp.volume.get());
     play.set("muted", cp.muted.get());
     play.set("speed", cp.speed.get());
@@ -597,9 +616,156 @@ bool Document::save(const std::string& path, const LmbSaveOptions& options, std:
     for (std::size_t i = 0; i < box.layers.count(); ++i)
         layers.push(saver.layer(box.layers[i]));
     m.set("layers", std::move(layers));
+    return m;
+}
+
+// Applies a manifest. `whole` (a .lmb file): everything is replaced, missing values take
+// their defaults. Otherwise (a description) only the parts it has: "layers" replaces the
+// layers, "document" the document, and single settings change only when they are there.
+void applyManifest(detail::BoxImpl& d, Document& document, const Json& m, const detail::ZipReader* zip,
+                   const fs::path& baseDir, std::vector<std::string>& warnings, bool whole) {
+    LoupeMediaBox& box = d.box;
+    auto given = [whole](const Json& section, const char* key) { return whole || section.has(key); };
+    const bool layers = whole || m["layers"].isArray();
+    if (layers) {
+        box.controlPanel.pause();
+        box.layers.clear();
+    }
+    if (whole) {
+        box.markers.removeAll();
+        box.controlPanel.clearTimeRanges();
+    }
+
+    // the document first: the layers don't set it then
+    const Json& doc = m["document"];
+    Loader loader{box, zip, baseDir, warnings};
+    if (whole || doc.isObject()) {
+        document.reset();
+        const Size docSize{doc["width"].toInt(0), doc["height"].toInt(0)};
+        if (!docSize.isEmpty())
+            d.setDocumentSize(docSize, doc["automatic"].toBool(false));
+        document.channels = doc["channels"].toInt(4);
+        document.globalLightAngle = doc["globalLightAngle"].toNumber(120.0);
+        document.globalLightAltitude = doc["globalLightAltitude"].toNumber(30.0);
+        document.name = doc["name"].toString();
+        d.document.revision = doc["revision"].toInt(0);
+        if (doc.has("colorProfile")) { // (before the layers: they convert into it)
+            std::string perr;
+            if (!document.setColorProfile(loader.profile(doc["colorProfile"]), &perr))
+                warnings.push_back("document color profile: " + perr);
+        }
+    }
+
+    const Json& display = m["display"];
+    if (display.isObject()) {
+        if (given(display, "backgroundColor"))
+            box.backgroundColor = colorOf(display["backgroundColor"], box.backgroundColor.get());
+        if (given(display, "transparencyBackground"))
+            box.transparencyBackground = static_cast<TransparencyBackground>(valueOf(kTransparency, display["transparencyBackground"], 0));
+        if (given(display, "transparencyColor"))
+            box.transparencyColor = colorOf(display["transparencyColor"], box.transparencyColor.get());
+        if (given(display, "checkerColor1"))
+            box.checkerColor1 = colorOf(display["checkerColor1"], box.checkerColor1.get());
+        if (given(display, "checkerColor2"))
+            box.checkerColor2 = colorOf(display["checkerColor2"], box.checkerColor2.get());
+        if (given(display, "checkerSize"))
+            box.checkerSize = display["checkerSize"].toInt(box.checkerSize.get());
+        if (given(display, "interpolation"))
+            box.zoom.interpolation = static_cast<Interpolation>(valueOf(kInterpolations, display["interpolation"], 0));
+        if (given(display, "enhancedUpscaling"))
+            box.zoom.enhancedUpscaling = display["enhancedUpscaling"].toBool(true);
+        if (given(display, "downscaleFilter"))
+            box.zoom.downscaleFilter = static_cast<DownscaleFilter>(valueOf(kDownscaleFilters, display["downscaleFilter"], 0));
+    }
+
+    if (layers)
+        for (const Json& l : m["layers"].items())
+            loader.layer(box.layers, l);
+
+    const Json& mk = m["markers"];
+    if (mk.isObject()) {
+        Markers& markers = box.markers;
+        if (given(mk, "enabled"))
+            markers.enabled = mk["enabled"].toBool(false);
+        if (given(mk, "style"))
+            markers.style = static_cast<MarkerStyle>(valueOf(kStyles, mk["style"], 0));
+        if (given(mk, "numbered"))
+            markers.numbered = mk["numbered"].toBool(true);
+        if (given(mk, "colorMode"))
+            markers.colorMode = static_cast<MarkerColorMode>(valueOf(kColorModes, mk["colorMode"], 0));
+        if (given(mk, "color"))
+            markers.color = colorOf(mk["color"], markers.color.get());
+        std::vector<Color> seq;
+        for (const Json& c : mk["colorSequence"].items())
+            seq.push_back(colorOf(c, Color{}));
+        if (!seq.empty())
+            markers.colorSequence = seq;
+        if (given(mk, "size"))
+            markers.size = mk["size"].toNumber(markers.size.get());
+        if (given(mk, "lineWidth"))
+            markers.lineWidth = mk["lineWidth"].toNumber(markers.lineWidth.get());
+        if (!whole && mk.has("items"))
+            markers.removeAll();
+        for (const Json& p : mk["items"].items())
+            markers.add(p[0].toNumber(), p[1].toNumber());
+    }
+
+    const Json& play = m["playback"];
+    if (play.isObject()) {
+        ControlPanel& cp = box.controlPanel;
+        if (given(play, "volume"))
+            cp.volume = play["volume"].toNumber(100.0);
+        if (given(play, "muted"))
+            cp.muted = play["muted"].toBool(false);
+        if (given(play, "speed"))
+            cp.speed = play["speed"].toNumber(1.0);
+        if (given(play, "repeat"))
+            cp.repeat = play["repeat"].toBool(false);
+        if (given(play, "stillEnhancement"))
+            cp.stillEnhancement = play["stillEnhancement"].toBool(true);
+        if (given(play, "stillEnhancementRadius"))
+            cp.stillEnhancementRadius = play["stillEnhancementRadius"].toInt(0);
+        if (!whole && play.has("timeRanges"))
+            cp.clearTimeRanges();
+        for (const Json& r : play["timeRanges"].items())
+            cp.addTimeRange(optionalOf(r["start"]), optionalOf(r["end"]));
+        if (given(play, "timeRangesEnabled"))
+            cp.timeRangesEnabled = play["timeRangesEnabled"].toBool(true);
+        if (given(play, "selectedTimeRange"))
+            cp.selectedTimeRange = play["selectedTimeRange"].toInt(-1);
+        if (given(play, "playSelectedTimeRangeOnly"))
+            cp.playSelectedTimeRangeOnly = play["playSelectedTimeRangeOnly"].toBool(false);
+        if (given(play, "currentTime"))
+            cp.currentTime = play["currentTime"].toNumber(0.0);
+    }
+
+    // the view last (loading the layers may have fitted it); without a viewport it
+    // is kept for when one comes, like the other early view requests
+    const Json& view = m["view"];
+    if (view["factor"].isNumber()) {
+        d.setView(view["factor"].toNumber(), view["offsetX"].toNumber(), view["offsetY"].toNumber());
+        d.pendingView = detail::BoxImpl::PendingView::None; // no fit on load over it
+        d.pendingAutoFit = false;
+    }
+}
+
+fs::path baseDirectory(const std::string& dir) {
+    std::error_code ec;
+    const fs::path p = fs::absolute(detail::pathFromUtf8(dir.empty() ? std::string(".") : dir), ec);
+    return ec ? fs::path() : p;
+}
+
+} // namespace
+
+bool Document::save(const std::string& path, const LmbSaveOptions& options, std::string* error) {
+    std::error_code ec;
+    const fs::path file = fs::absolute(detail::pathFromUtf8(path), ec);
+    detail::ZipWriter zip;
+    Saver saver{&zip, options, file.parent_path(), 0};
+    Json m = manifestOf(d_, saver, true);
 
     if (options.preview && d_.document.size.width > 0) {
-        zip.add("preview.png", detail::encodePng(box.composite(), options.pngCompression, true), 0);
+        zip.add("preview.png", detail::encodePng(d_.box.composite(), options.pngCompression, true), 0);
         m.set("preview", "preview.png");
     }
     // the manifest first in the listing is nicer, but the writer appends: so it goes in
@@ -642,94 +808,41 @@ bool Document::load(const std::string& path, std::string* error, std::vector<std
         return fail(path + ": written by a newer LoupeMediaBox (format " + std::to_string(m["formatVersion"].toInt(0)) +
                     ", this one reads up to " + std::to_string(kFormatVersion) + ")");
 
-    LoupeMediaBox& box = d_.box;
-    std::vector<std::string> warnings;
-    box.controlPanel.pause();
-    box.layers.clear();
-    box.markers.removeAll();
-    box.controlPanel.clearTimeRanges();
-
-    // the document first: the layers don't set it then
-    const Json& doc = m["document"];
-    reset();
-    const Size docSize{doc["width"].toInt(0), doc["height"].toInt(0)};
-    if (!docSize.isEmpty())
-        d_.setDocumentSize(docSize, doc["automatic"].toBool(false));
-    channels = doc["channels"].toInt(4);
-    globalLightAngle = doc["globalLightAngle"].toNumber(120.0);
-    globalLightAltitude = doc["globalLightAltitude"].toNumber(30.0);
-    name = doc["name"].toString();
-    d_.document.revision = doc["revision"].toInt(0);
-
-    const Json& display = m["display"];
-    if (display.isObject()) {
-        box.backgroundColor = colorOf(display["backgroundColor"], box.backgroundColor.get());
-        box.transparencyBackground = static_cast<TransparencyBackground>(valueOf(kTransparency, display["transparencyBackground"], 0));
-        box.transparencyColor = colorOf(display["transparencyColor"], box.transparencyColor.get());
-        box.checkerColor1 = colorOf(display["checkerColor1"], box.checkerColor1.get());
-        box.checkerColor2 = colorOf(display["checkerColor2"], box.checkerColor2.get());
-        box.checkerSize = display["checkerSize"].toInt(box.checkerSize.get());
-        box.zoom.interpolation = static_cast<Interpolation>(valueOf(kInterpolations, display["interpolation"], 0));
-        box.zoom.enhancedUpscaling = display["enhancedUpscaling"].toBool(true);
-        box.zoom.downscaleFilter = static_cast<DownscaleFilter>(valueOf(kDownscaleFilters, display["downscaleFilter"], 0));
-    }
-
     std::error_code ec;
     const fs::path file = fs::absolute(detail::pathFromUtf8(path), ec);
-    Loader loader{box, zip, file.parent_path(), warnings};
-    if (doc.has("colorProfile")) { // (before the layers: they convert into it)
-        std::string perr;
-        if (!setColorProfile(loader.profile(doc["colorProfile"]), &perr))
-            warnings.push_back("document color profile: " + perr);
-    }
-    for (const Json& l : m["layers"].items())
-        loader.layer(box.layers, l);
+    std::vector<std::string> warnings;
+    applyManifest(d_, *this, m, &zip, file.parent_path(), warnings, true);
+    if (warningsOut)
+        *warningsOut = std::move(warnings);
+    return true;
+}
 
-    const Json& mk = m["markers"];
-    if (mk.isObject()) {
-        Markers& markers = box.markers;
-        markers.enabled = mk["enabled"].toBool(false);
-        markers.style = static_cast<MarkerStyle>(valueOf(kStyles, mk["style"], 0));
-        markers.numbered = mk["numbered"].toBool(true);
-        markers.colorMode = static_cast<MarkerColorMode>(valueOf(kColorModes, mk["colorMode"], 0));
-        markers.color = colorOf(mk["color"], markers.color.get());
-        std::vector<Color> seq;
-        for (const Json& c : mk["colorSequence"].items())
-            seq.push_back(colorOf(c, Color{}));
-        if (!seq.empty())
-            markers.colorSequence = seq;
-        markers.size = mk["size"].toNumber(markers.size.get());
-        markers.lineWidth = mk["lineWidth"].toNumber(markers.lineWidth.get());
-        for (const Json& p : mk["items"].items())
-            markers.add(p[0].toNumber(), p[1].toNumber());
-    }
+std::string Document::description(const std::string& baseDirectory_) {
+    LmbSaveOptions options;
+    Saver saver{nullptr, options, baseDirectory(baseDirectory_), 0};
+    return manifestOf(d_, saver, false).dump(2);
+}
 
-    const Json& play = m["playback"];
-    if (play.isObject()) {
-        ControlPanel& cp = box.controlPanel;
-        cp.volume = play["volume"].toNumber(100.0);
-        cp.muted = play["muted"].toBool(false);
-        cp.speed = play["speed"].toNumber(1.0);
-        cp.repeat = play["repeat"].toBool(false);
-        cp.stillEnhancement = play["stillEnhancement"].toBool(true);
-        cp.stillEnhancementRadius = play["stillEnhancementRadius"].toInt(0);
-        for (const Json& r : play["timeRanges"].items())
-            cp.addTimeRange(optionalOf(r["start"]), optionalOf(r["end"]));
-        cp.timeRangesEnabled = play["timeRangesEnabled"].toBool(true);
-        cp.selectedTimeRange = play["selectedTimeRange"].toInt(-1);
-        cp.playSelectedTimeRangeOnly = play["playSelectedTimeRangeOnly"].toBool(false);
-        cp.currentTime = play["currentTime"].toNumber(0.0);
-    }
-
-    // the view last (loading the layers may have fitted it); without a viewport it
-    // is kept for when one comes, like the other early view requests
-    const Json& view = m["view"];
-    if (view["factor"].isNumber()) {
-        d_.setView(view["factor"].toNumber(), view["offsetX"].toNumber(), view["offsetY"].toNumber());
-        d_.pendingView = detail::BoxImpl::PendingView::None; // no fit on load over it
-        d_.pendingAutoFit = false;
-    }
-
+bool Document::loadDescription(const std::string& json, const std::string& baseDirectory_, std::string* error,
+                               std::vector<std::string>* warningsOut) {
+    auto fail = [&](const std::string& e) {
+        if (error)
+            *error = e;
+        return false;
+    };
+    Json m;
+    std::string err;
+    if (!Json::parse(json, m, err))
+        return fail("broken description (" + err + ")");
+    if (!m.isObject())
+        return fail("a description is a JSON object");
+    if (m.has("format") && m["format"].toString() != kFormatName)
+        return fail("not a LoupeMediaBox description");
+    if (m["formatVersion"].toInt(0) > kFormatVersion)
+        return fail("written by a newer LoupeMediaBox (format " + std::to_string(m["formatVersion"].toInt(0)) +
+                    ", this one reads up to " + std::to_string(kFormatVersion) + ")");
+    std::vector<std::string> warnings;
+    applyManifest(d_, *this, m, nullptr, baseDirectory(baseDirectory_), warnings, false);
     if (warningsOut)
         *warningsOut = std::move(warnings);
     return true;

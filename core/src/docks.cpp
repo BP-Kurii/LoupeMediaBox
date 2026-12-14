@@ -266,7 +266,7 @@ double Dock::progress() const { return d_.docks[static_cast<std::size_t>(side_)]
 RectF Dock::geometry() const { return d_.dockGeometry(static_cast<int>(side_)); }
 
 Docks::Docks(detail::BoxImpl& d)
-    : left(d, DockSide::Left), top(d, DockSide::Top), right(d, DockSide::Right), bottom(d, DockSide::Bottom),
+    : left(leftStorage_), top(topStorage_), right(rightStorage_), bottom(bottomStorage_),
       allHidden([&d]() -> const bool& { return d.docksAllHidden; },
                 [&d](const bool& v) {
                     if (v == d.docksAllHidden)
@@ -278,7 +278,8 @@ Docks::Docks(detail::BoxImpl& d)
                     d.updateDocks();
                     d.box.onTickRequest.notify();
                 }),
-      d_(d) {}
+      d_(d), leftStorage_(d, DockSide::Left), topStorage_(d, DockSide::Top), rightStorage_(d, DockSide::Right),
+      bottomStorage_(d, DockSide::Bottom) {}
 
 void Docks::toggleAll() { allHidden = !d_.docksAllHidden; }
 

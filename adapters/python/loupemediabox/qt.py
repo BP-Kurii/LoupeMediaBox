@@ -11,9 +11,12 @@ The core works in device pixels (HiDPI: 100 % = one image pixel per physical
 pixel); the Qt signals report logical widget coordinates.
 """
 import ctypes
+import enum
+import os
 import sys
+import weakref
 
-from PySide6.QtCore import Property, QCoreApplication, QEvent, QPointF, QRectF, Qt, QTimer, Signal as QtSignal
+from PySide6.QtCore import Property, QCoreApplication, QEvent, QObject, QPointF, QRectF, Qt, QTimer, Signal as QtSignal
 from PySide6.QtGui import QColor, QContextMenuEvent, QCursor, QGuiApplication, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenuBar, QWidget
 
@@ -64,9 +67,21 @@ def _qcursor(shape: CursorShape):
     return QCursor(Qt.ArrowCursor)
 
 
-def _QtProperty(path: str, kind):
+def _ContentProperty(attr: str, doc: str):
+    """A Qt property of the designer content (layerDefinitions, ...): kept by the widget,
+    built when the event loop runs (see LoupeMediaBoxWidget.applyContent)."""
+    def get(w) -> str:
+        return getattr(w, attr)
+
+    def put(w, v) -> None:
+        setattr(w, attr, str(v or ""))
+        w._scheduleContent()
+    return Property(str, get, put, doc=doc)
+
+
+def _QtProperty(path: str, kind, doc: str = ""):
     """A Qt property forwarding to box.<path> (Qt Designer's property editor, .ui files,
-    QUiLoader); the same ones as the C++ widget's Q_PROPERTYs. Enums are ints there."""
+    QUiLoader); the same ones as the C++ widget's Q_PROPERTYs. Enums are ints here."""
     part, _, name = path.rpartition(".")
 
     def target(w):
@@ -79,14 +94,15 @@ def _QtProperty(path: str, kind):
 
         def setColor(w, v) -> None:  # a QColor, or a Color / (r, g, b[, a]) like box.backgroundColor
             setattr(target(w), name, Color(v.red(), v.green(), v.blue(), v.alpha()) if isinstance(v, QColor) else Color(*v))
-        return Property(QColor, getColor, setColor)
+        return Property(QColor, getColor, setColor, doc=doc)
 
     def get(w):
         return kind(getattr(target(w), name))
 
     def put(w, v) -> None:
-        setattr(target(w), name, v)
-    return Property(kind, get, put)
+        old = getattr(target(w), name)
+        setattr(target(w), name, type(old)(v) if isinstance(old, enum.Enum) else v)
+    return Property(kind, get, put, doc=doc)
 
 
 _QT_KEYS = {
@@ -101,6 +117,20 @@ _QT_KEYS = {
     int(Qt.Key_MediaNext): Key.MediaNext, int(Qt.Key_MediaPrevious): Key.MediaPrevious, int(Qt.Key_VolumeUp): Key.VolumeUp,
     int(Qt.Key_VolumeDown): Key.VolumeDown, int(Qt.Key_VolumeMute): Key.VolumeMute,
 }
+
+
+class _AppEventFilter(QObject):
+    """The widget's application-wide event filter: a child of the widget (Qt drops the filter
+    with it) that holds the widget weakly, so the application never calls into a widget whose
+    Python object is already gone (older PySide6 versions crashed there)."""
+
+    def __init__(self, widget):
+        super().__init__(widget)
+        self._widget = weakref.ref(widget)
+
+    def eventFilter(self, watched, e):
+        widget = self._widget()
+        return widget.eventFilter(watched, e) if widget is not None else False
 
 
 class LoupeMediaBoxWidget(QWidget):
@@ -182,17 +212,94 @@ class LoupeMediaBoxWidget(QWidget):
 
     # Qt properties for Qt Designer (see loupemediabox.designer); the core API is self.box.
     # As in the C++ widget the color is a QColor here (box.backgroundColor gives a Color).
-    backgroundColor = _QtProperty("backgroundColor", QColor)
-    fitOnLoad = _QtProperty("zoom.fitOnLoad", bool)
-    autoFit = _QtProperty("zoom.autoFit", bool)
-    zoomLocked = _QtProperty("zoom.zoomLocked", bool)
-    panLocked = _QtProperty("zoom.panLocked", bool)
-    panLimit = _QtProperty("zoom.panLimit", int)                # PanLimit
-    downscaleFilter = _QtProperty("zoom.downscaleFilter", int)  # DownscaleFilter
-    controlPanelEnabled = _QtProperty("controlPanel.enabled", bool)
-    markersEnabled = _QtProperty("markers.enabled", bool)
-    minimapVisible = _QtProperty("minimap.visible", bool)
-    editingEnabled = _QtProperty("editing.enabled", bool)
+    # The Qt properties (Qt Designer's property editor, .ui files, QUiLoader), generated from one
+    # table with the other adapters' designer properties (tools/designer/generate_designer_properties.py).
+    # BEGIN GENERATED DESIGNER PROPERTIES
+    backgroundColor = _QtProperty("backgroundColor", QColor, "The color around the picture.")
+    transparencyBackground = _QtProperty("transparencyBackground", int, "What shows behind transparent pixels: a checkerboard or a solid color.")  # TransparencyBackground
+    transparencyColor = _QtProperty("transparencyColor", QColor, "The color behind transparent pixels (with TransparencyBackground SolidColor).")
+    checkerColor1 = _QtProperty("checkerColor1", QColor, "The first color of the checkerboard.")
+    checkerColor2 = _QtProperty("checkerColor2", QColor, "The second color of the checkerboard.")
+    checkerSize = _QtProperty("checkerSize", int, "The size of a checkerboard square in pixels.")
+    showMessages = _QtProperty("showMessages", bool, "Shows messages (e.g. a file that could not be loaded) in the view.")
+    fitOnLoad = _QtProperty("zoom.fitOnLoad", bool, "Fits the picture into the view when the first one is loaded.")
+    autoFit = _QtProperty("zoom.autoFit", bool, "Keeps a fitted picture fitted when the control is resized.")
+    zoomLocked = _QtProperty("zoom.zoomLocked", bool, "The user cannot zoom with the mouse (the API still can).")
+    panLocked = _QtProperty("zoom.panLocked", bool, "The user cannot pan with the mouse (the API still can).")
+    panAxis = _QtProperty("zoom.panAxis", int, "The directions the user can pan in.")  # PanAxis
+    panLimit = _QtProperty("zoom.panLimit", int, "How far the picture can be moved out of the view.")  # PanLimit
+    panLimitMargin = _QtProperty("zoom.panLimitMargin", float, "With PanLimit Visible: how many pixels of the picture stay in view.")
+    interpolation = _QtProperty("zoom.interpolation", int, "How pixels are drawn when zoomed in: Auto (smooth), Nearest (pixel-exact) or Bilinear.")  # Interpolation
+    downscaleFilter = _QtProperty("zoom.downscaleFilter", int, "The filter used below 100 %.")  # DownscaleFilter
+    enhancedUpscaling = _QtProperty("zoom.enhancedUpscaling", bool, "Smoother edges when zoomed in (with Interpolation Auto).")
+    minZoom = _QtProperty("zoom.minFactor", float, "The smallest zoom factor (1 = 100 %).")
+    maxZoom = _QtProperty("zoom.maxFactor", float, "The largest zoom factor (1 = 100 %).")
+    zoomStep = _QtProperty("zoom.step", float, "The factor of one mouse wheel step.")
+    autoPlay = _QtProperty("controlPanel.autoPlay", bool, "Starts playing when a video or audio file is loaded.")
+    repeat = _QtProperty("controlPanel.repeat", bool, "Starts again at the end.")
+    muted = _QtProperty("controlPanel.muted", bool, "No sound.")
+    volume = _QtProperty("controlPanel.volume", float, "The volume (0 to 100).")
+    speed = _QtProperty("controlPanel.speed", float, "The playback speed (0.1 to 5); the pitch stays.")
+    timeRangesEnabled = _QtProperty("controlPanel.timeRangesEnabled", bool, "Plays only the time ranges when there are some (false: the whole timeline).")
+    stillEnhancement = _QtProperty("controlPanel.stillEnhancement", bool, "A sharper, less noisy picture of a paused video frame.")
+    stillEnhancementRadius = _QtProperty("controlPanel.stillEnhancementRadius", int, "Neighbor frames on each side for the paused picture (1 to 8; 0: automatic).")
+    hardwareDecoding = _QtProperty("hardwareDecoding", int, "Decodes video on the GPU (off: the CPU).")  # HardwareDecoding
+    controlPanelEnabled = _QtProperty("controlPanel.enabled", bool, "Shows the built-in control panel for video and audio.")
+    controlPanelAutoHide = _QtProperty("controlPanel.autoHide", bool, "The control panel fades out while the mouse rests.")
+    controlPanelAutoHideDelay = _QtProperty("controlPanel.autoHideDelay", float, "Seconds without mouse movement before the control panel fades out.")
+    controlPanelOpacity = _QtProperty("controlPanel.opacity", float, "The opacity of the control panel (0 to 1).")
+    allowSeek = _QtProperty("controlPanel.allowSeek", bool, "The user can seek on the timeline.")
+    allowFrameStep = _QtProperty("controlPanel.allowFrameStep", bool, "The frame back / forward buttons.")
+    allowSpeedChange = _QtProperty("controlPanel.allowSpeedChange", bool, "The speed button.")
+    allowVolumeChange = _QtProperty("controlPanel.allowVolumeChange", bool, "The mute button and the volume slider.")
+    allowRepeatChange = _QtProperty("controlPanel.allowRepeatChange", bool, "The repeat button.")
+    allowTimeRangeEdit = _QtProperty("controlPanel.allowTimeRangeEdit", bool, "The time range buttons and dragging the edges of a range.")
+    hoverPreview = _QtProperty("controlPanel.hoverPreview", bool, "A picture of the frame under the mouse above the timeline.")
+    hoverPreviewWidth = _QtProperty("controlPanel.hoverPreviewWidth", float, "The width of that picture (48 to 480).")
+    hoverPreviewExact = _QtProperty("controlPanel.hoverPreviewExact", bool, "The exact frame under the mouse (slower) instead of the nearest keyframe.")
+    markersEnabled = _QtProperty("markers.enabled", bool, "The user can set markers by clicking.")
+    markerStyle = _QtProperty("markers.style", int, "How markers look.")  # MarkerStyle
+    markersNumbered = _QtProperty("markers.numbered", bool, "Markers show their number.")
+    markerColorMode = _QtProperty("markers.colorMode", int, "One color for all markers, or a color sequence.")  # MarkerColorMode
+    markerColor = _QtProperty("markers.color", QColor, "The color of the markers.")
+    markerSize = _QtProperty("markers.size", float, "The radius of a marker in pixels.")
+    markerLineWidth = _QtProperty("markers.lineWidth", float, "The line width of a marker in pixels.")
+    minimapVisible = _QtProperty("minimap.visible", bool, "Shows an overview of the picture with the visible part.")
+    minimapCorner = _QtProperty("minimap.corner", int, "The corner of the minimap.")  # MinimapCorner
+    minimapSize = _QtProperty("minimap.size", float, "The longest side of the minimap in pixels.")
+    minimapOpacity = _QtProperty("minimap.opacity", float, "The opacity of the minimap (0 to 1).")
+    minimapClickToJump = _QtProperty("minimap.clickToJump", bool, "A click in the minimap moves the view there.")
+    minimapZoomSlider = _QtProperty("minimap.zoomSlider", bool, "A zoom slider below the minimap.")
+    minimapAutoHide = _QtProperty("minimap.autoHide", bool, "Hides the minimap while the whole picture is in view.")
+    editingEnabled = _QtProperty("editing.enabled", bool, "Mouse input goes to the Edit events (for painting tools) instead of panning.")
+    editingButton = _QtProperty("editing.button", int, "The mouse button that edits.")  # MouseButton
+    pixelGrid = _QtProperty("editing.pixelGrid", bool, "Shows the pixel grid when zoomed in far.")
+    pixelGridMinZoom = _QtProperty("editing.pixelGridMinZoom", float, "The zoom factor from which the pixel grid shows.")
+    brushCursor = _QtProperty("editing.brushCursor", bool, "Shows a brush outline at the mouse.")
+    brushRadius = _QtProperty("editing.brushRadius", float, "The radius of the brush outline in picture pixels.")
+    brushExactMinZoom = _QtProperty("editing.brushExactMinZoom", float, "The zoom factor from which the brush outline follows the pixel grid.")
+    hidePointer = _QtProperty("editing.hidePointer", bool, "Hides the mouse pointer while the brush outline shows.")
+    documentWidth = _QtProperty("document.width", int, "The document's width in pixels (0 with the height: the first picture sets the size).")
+    documentHeight = _QtProperty("document.height", int, "The document's height in pixels (0 with the width: the first picture sets the size).")
+    documentName = _QtProperty("document.name", str, "The document's name (saved in .lmb files).")
+    documentChannels = _QtProperty("document.channels", int, "What the document holds: 1 gray, 3 RGB, 4 RGBA.")
+    globalLightAngle = _QtProperty("document.globalLightAngle", float, "The angle of the global light of the layer styles (degrees).")
+    globalLightAltitude = _QtProperty("document.globalLightAltitude", float, "The altitude of the global light of the layer styles (0 to 90 degrees).")
+    syncZoom = _QtProperty("sync.zoom", bool, "Synced boxes share the zoom.")
+    syncPan = _QtProperty("sync.pan", bool, "Synced boxes share the visible part.")
+    syncMarkers = _QtProperty("sync.markers", bool, "Synced boxes share the markers.")
+    syncMode = _QtProperty("sync.mode", int, "Relative: the same spot at the same relative size, whatever the picture sizes. Absolute: pixels and zoom as they are.")  # SyncMode
+    allowFullscreen = _QtProperty("allowFullscreen", bool, "The user can switch to fullscreen (button, double click, key).")
+    fullscreenHideCursor = _QtProperty("fullscreenHideCursor", bool, "Hides the mouse pointer in fullscreen while it rests.")
+    fullscreenMenuOnAlt = _QtProperty("fullscreenMenuOnAlt", bool, "The Alt key shows the window's menu in fullscreen.")
+    doubleClickAction = _QtProperty("doubleClickAction", int, "What a double click does.")  # DoubleClickAction
+    hotkeysEnabled = _QtProperty("hotkeys.enabled", bool, "The keyboard shortcuts of the box (zoom, play, ...).")
+    # END GENERATED DESIGNER PROPERTIES
+    # What the box starts with (Qt Designer, .ui files); see applyContent.
+    layerDefinitions = _ContentProperty("_layerDefinitions", "The layers the box starts with, as JSON: an array of layers or a whole description.")
+    documentFile = _ContentProperty("_documentFile", "A .lmb file (or a description .json) loaded before the layer definitions.")
+    layerBaseDirectory = _ContentProperty("_layerBaseDirectory", "The folder relative sources are in (relative to the default base directory).")
+    syncWithName = _ContentProperty("_syncWith", "The objectName of another LoupeMediaBoxWidget in the window to sync with.")
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -208,6 +315,10 @@ class LoupeMediaBoxWidget(QWidget):
         self.docks = self.box.docks
         self.document = self.box.document
         self._dockWidgets = [None, None, None, None]
+        self._layerDefinitions = self._documentFile = self._layerBaseDirectory = self._syncWith = ""
+        self._defaultBase = ""
+        self._contentPending = self._contentApplied = self._syncedByProperty = False
+        self.contentWarnings: "list[str]" = []  # what went wrong building the designer content
         self._focusDock = -1
         self._frame = None
         # playback: a timer calls box.tick() while the core needs it
@@ -219,8 +330,9 @@ class LoupeMediaBoxWidget(QWidget):
 
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
-        if QCoreApplication.instance() is not None:
-            QCoreApplication.instance().installEventFilter(self)  # hotkeys.windowWide (cheap when off)
+        if QCoreApplication.instance() is not None:  # hotkeys.windowWide (cheap when off)
+            self._appFilter = _AppEventFilter(self)
+            QCoreApplication.instance().installEventFilter(self._appFilter)
         self.setAttribute(Qt.WA_OpaquePaintEvent)
 
         b = self.box
@@ -455,15 +567,6 @@ class LoupeMediaBoxWidget(QWidget):
         if not self.box.needsTick():
             self._tickTimer.stop()
 
-    # ---- spec-style display properties ----
-    @property
-    def transparencyBackground(self):
-        return self.box.transparencyBackground
-
-    @transparencyBackground.setter
-    def transparencyBackground(self, value):
-        self.box.transparencyBackground = value
-
     def addLayerFromFile(self, path) -> bool:
         layer = self.layers.add()
         layer.name = str(path)
@@ -681,8 +784,11 @@ class LoupeMediaBoxWidget(QWidget):
     def event(self, e):
         # at interpreter exit the box is freed (weakref.finalize) before Qt tears the widget
         # down: its last events (focus out, hide) must not reach the freed box
-        if not self.box._finalizer.alive:
+        box = self.__dict__.get("box")
+        if box is None or not box._finalizer.alive:
             return False
+        if e.type() == QEvent.Show and self._contentPending:
+            self.applyContent()  # (shown before the event loop ran: the content is there at once)
         # ShortcutOverride: a key the box uses goes to keyPressEvent instead of a window shortcut
         if e.type() == QEvent.ShortcutOverride:
             key, mods, _ = self._keyEvent(e)
@@ -693,8 +799,85 @@ class LoupeMediaBoxWidget(QWidget):
                 return True
         return super().event(e)
 
+    # ---- designer content ----
+
+    def _scheduleContent(self) -> None:
+        if self._contentPending:
+            return
+        self._contentPending = True
+        ref = weakref.ref(self)
+
+        def run():  # (held weakly: the widget may be gone by then)
+            w = ref()
+            if w is not None and w._contentPending and w.box._finalizer.alive:
+                w.applyContent()
+        QTimer.singleShot(0, run)
+
+    def setDefaultBaseDirectory(self, directory: str) -> None:
+        """The folder used when layerBaseDirectory is empty or relative (default: the folder of
+        the program's main script, else the current directory)."""
+        self._defaultBase = str(directory)
+        if self._contentApplied:
+            self._scheduleContent()
+
+    def _baseDirectory(self) -> str:
+        fallback = self._defaultBase
+        if not fallback:
+            script = getattr(sys.modules.get("__main__"), "__file__", None)
+            fallback = os.path.dirname(os.path.abspath(script)) if script else os.getcwd()
+        return os.path.normpath(os.path.join(fallback, self._layerBaseDirectory)) if self._layerBaseDirectory else fallback
+
+    def applyContent(self) -> None:
+        """Builds the designer content now: the document file, then the layer definitions
+        (replacing the layers), then the sync. Otherwise this runs when the event loop runs
+        after a property changed (or when the widget is shown)."""
+        self._contentPending = False
+        warnings: "list[str]" = []
+        base = self._baseDirectory()
+        definitions = self._layerDefinitions.strip()
+        if not definitions and not self._documentFile:
+            if self._contentApplied:  # (emptied: its layers go)
+                self.box.layers.clear()
+            self._contentApplied = False
+        else:
+            if self._documentFile:
+                path = os.path.join(base, self._documentFile)
+                try:
+                    if path.lower().endswith(".json"):
+                        with open(path, encoding="utf-8") as f:
+                            warnings += self.box.document.loadDescription(f.read(), os.path.dirname(os.path.abspath(path)))
+                    else:
+                        warnings += self.box.document.load(path)
+                except (OSError, ValueError) as e:
+                    warnings.append(str(e))
+            if definitions:
+                text = '{"layers": ' + definitions + "}" if definitions.startswith("[") else definitions
+                try:
+                    warnings += self.box.document.loadDescription(text, base)
+                except ValueError as e:
+                    warnings.append("layerDefinitions: " + str(e))
+            self._contentApplied = True
+        # the sync: another box of the window by its name
+        other = None
+        if self._syncWith:
+            top = self.window()
+            other = top if top.objectName() == self._syncWith else top.findChild(LoupeMediaBoxWidget, self._syncWith)
+            if not isinstance(other, LoupeMediaBoxWidget) or other is self:
+                warnings.append(f'syncWithName: no other LoupeMediaBoxWidget named "{self._syncWith}" in the window')
+                other = None
+        if other is not None:
+            self.box.syncWith(other.box)
+            self._syncedByProperty = True
+        elif self._syncedByProperty:  # (only what this property did: a sync made in code stays)
+            self.box.unsync()
+            self._syncedByProperty = False
+        self.contentWarnings = warnings
+
     def eventFilter(self, watched, e):
-        if not self.box._finalizer.alive:
+        # (older PySide6 versions still deliver to the app-wide filter while the Python
+        # object is being torn down, after its attributes are gone)
+        box = self.__dict__.get("box")
+        if box is None or not box._finalizer.alive:
             return False
         t = e.type()
         # dock area content: the pointer / keyboard focus in it keeps the area open

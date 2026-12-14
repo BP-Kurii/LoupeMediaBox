@@ -1,4 +1,4 @@
-// Loads FFmpeg's libraries (versions 5 to 8) at run time and binds the functions the
+// Loads FFmpeg's libraries (versions 5 to 9) at run time and binds the functions the
 // library uses; struct offsets come from ffmpeg_abi.inc, so no FFmpeg headers are needed.
 
 #include "media/ffmpeg_api.h"

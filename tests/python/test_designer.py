@@ -1,5 +1,6 @@
 """Qt Designer support of the PySide6 widget: its Qt properties, .ui files through QUiLoader and
 pyside6-uic, and the registration script for pyside6-designer. Skipped when PySide6 is missing."""
+import json
 import os
 import subprocess
 import sys
@@ -86,6 +87,66 @@ class DesignerTests(unittest.TestCase):
         self.assertFalse(view.box.zoom.fitOnLoad)
         self.assertEqual(view.box.zoom.panLimit, lmb.PanLimit.Center)
         self.assertEqual(view.box.backgroundColor, lmb.Color(1, 2, 3, 255))
+
+    def test_designer_content_layers_and_sync_from_a_ui_file(self):
+        data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+        layers = ('[{"source": "png/rgba8.png", "opacity": 0.5, "style": {"stroke": {"enabled": true}}}, '
+                  '{"source": "png/missing.png"}]')
+        ui = UI.replace('<property name="minimapVisible">',
+                        f'<property name="layerBaseDirectory"><string>{data}</string></property>'
+                        f'<property name="layerDefinitions"><string>{layers}</string></property>'
+                        '<property name="syncWithName"><string>other</string></property>'
+                        '<property name="minimapVisible">')
+        ui = ui.replace("   </item>\n  </layout>",
+                        '   </item>\n   <item><widget class="LoupeMediaBoxWidget" name="other"/></item>\n  </layout>')
+        loader = QUiLoader()
+        loader.registerCustomWidget(self.Widget)
+        buf = QBuffer()
+        buf.setData(QByteArray(ui.encode()))
+        buf.open(QBuffer.ReadOnly)
+        form = loader.load(buf)
+        self.addCleanup(form.deleteLater)
+        view = form.findChild(self.Widget, "view")
+        other = form.findChild(self.Widget, "other")
+        self.assertEqual(len(view.layers), 0)  # built when the event loop runs
+        QApplication.processEvents()
+        self.assertEqual(len(view.layers), 2)
+        self.assertEqual(view.layers[0].opacity, 0.5)
+        self.assertTrue(view.layers[0].style().stroke.enabled)
+        self.assertEqual(len(view.contentWarnings), 1)
+        self.assertIn("missing.png", view.contentWarnings[0])
+        self.assertEqual(view.box.syncedBoxes(), [other.box])
+        # changed later: built again; emptied: the layers go, the sync goes
+        view.layerDefinitions = '[{"kind": "group", "children": [{"source": "png/rgba8.png"}]}]'
+        view.applyContent()
+        self.assertEqual(len(view.layers), 1)
+        self.assertEqual(len(view.layers[0].children), 1)
+        view.layerDefinitions = ""
+        view.syncWithName = ""
+        view.applyContent()
+        self.assertEqual(len(view.layers), 0)
+        self.assertEqual(view.box.syncedBoxes(), [])
+
+    def test_edit_layers_dialog_checks_and_writes_the_properties(self):
+        from loupemediabox.designer.content_dialog import ContentDialog, ContentTaskMenu, LoupeMediaBoxPlugin
+        data = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+        w = self.Widget()
+        dialog = ContentDialog(w)
+        dialog.base.setText(data)
+        dialog.json.setPlainText('[{"source": "png/rgba8.png"}, {"source": "nope.png"}]')
+        dialog.check()
+        self.assertIn("2 layers", dialog.status.text())
+        self.assertIn("nope.png", dialog.status.text())
+        dialog.sync.setText("other")
+        dialog._accept()
+        self.assertEqual(json.loads(w.layerDefinitions)[0]["source"], "png/rgba8.png")
+        self.assertEqual((w.layerBaseDirectory, w.syncWithName), (data, "other"))
+        dialog.json.setPlainText("[{")
+        dialog._accept()
+        self.assertIn("JSON error", dialog.status.text())
+        menu = ContentTaskMenu(w, None)
+        self.assertEqual([a.text() for a in menu.taskActions()], ["Edit Layers..."])
+        self.assertFalse(LoupeMediaBoxPlugin("<ui/>", "").icon().isNull())
 
     def test_uic_imports_the_widget_from_the_package(self):
         uic = os.path.join(os.path.dirname(sys.executable), "pyside6-uic" + (".exe" if os.name == "nt" else ""))

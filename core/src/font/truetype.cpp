@@ -3,6 +3,8 @@
 
 #include "font/truetype.h"
 
+#include "c_numbers.h"
+
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -211,7 +213,9 @@ Dict readDict(Span s) {
                     else if (nib == 0xf) { done = true; break; }
                 }
             }
-            ops.push_back(std::strtod(txt.c_str(), nullptr)); // 'C' locale digits only
+            double real = 0.0; // (whatever this process's locale is)
+            detail::parseNumber(txt, real);
+            ops.push_back(real);
         } else if (b >= 32 && b <= 246) {
             ops.push_back(b - 139);
             ++i;

@@ -5,9 +5,10 @@ player and editing hooks in one widget. One C++20 core without GUI dependencies,
 adapters for **Qt 6 (C++)**, **Python (PySide6 and Tkinter)**, **Win32/MSVC**, and **.NET
 (WPF, WinForms, Avalonia)**. Windows and Linux.
 
-> **Status: 0.1.0, a preview.** The feature set is complete for a first release; the API may
-> still change. Built and tested on Linux and with a MinGW cross build under Wine; testing on
-> real Windows (MSVC, WPF, WinForms) is under way.
+> **Status: 1.0.0.** Within 1.x the C++ ABI, the C API and the Python and .NET APIs stay
+> compatible: a newer 1.x library replaces an older one without rebuilding the program.
+> Built and tested on Linux, on Windows 11 with MSVC, and for ARM64 Linux; see
+> [Supported platforms and versions](#supported-platforms-and-versions).
 
 ![The image editor demo: a photo, a text layer with a layer style, the layer panel](assets/screenshots/editor.png)
 
@@ -111,12 +112,12 @@ lmb_box_destroy(box);
 ```
 
 Without a GUI the core renders into any BGRA buffer (`box.render(...)`, `box.renderToImage()`);
-`lmb_render` (in `demos/cli`) shows this as a command line program.
+`lmb_render` (in `examples/cli`) shows this as a command line program.
 
 ## FFmpeg (optional)
 
 Images, SVG, PSD and the rest work without it. **Video, audio, HEIC and AVIF need FFmpeg**
-(versions 5 to 8). The library loads FFmpeg's shared libraries at run time when they are
+(versions 5 to 9). The library loads FFmpeg's shared libraries at run time when they are
 there, or runs the `ffmpeg`/`ffprobe` programs; nothing is linked at build time and nothing is
 shipped. Without FFmpeg a media file shows "ffmpeg not found" in the view.
 
@@ -137,6 +138,22 @@ if you ship it with your application.
 ghostscript`, on Windows the installer from [ghostscript.com](https://ghostscript.com/releases/).
 Without it EPS files show their embedded preview. `LMB_GHOSTSCRIPT=<path>` picks the program.
 
+## Supported platforms and versions
+
+| | Supported | Tested |
+|---|---|---|
+| Operating systems | Linux x86-64 and ARM64 (glibc), Windows 10/11 x86-64 | Ubuntu/Pop!_OS 24.04, Windows 11; ARM64 under qemu |
+| C++ | C++20: GCC 13+, Clang 18+, MSVC 2022+, MinGW-w64 GCC 13+; CMake 3.21+ | GCC 13, Clang 18, MSVC 2026, MinGW GCC 13 |
+| Qt (C++ widget) | Qt 6.2+ | 6.4, 6.8, 6.10 |
+| Python | 3.9+ | 3.9 to 3.14 |
+| PySide6 | 6.4+ (6.8+ recommended) | 6.4, 6.8, 6.10, 6.12 |
+| Tkinter | Tk 8.6 and 9.0 | 8.6.14, 9.0.3 |
+| .NET | .NET 8 and newer (WinForms, WPF, Avalonia 11.2) | .NET 8, 10, 11 |
+| FFmpeg (optional) | 5 to 9 | 5.1, 6.1, 7.1, 8.0, 8.1, 9.1 |
+
+Not supported: macOS, Qt 5, PyQt, .NET Framework, .NET 6/7. Details and known issues are in
+[Compatibility](manual/compatibility.md).
+
 ## Building
 
 Requirements: CMake 3.21+, a C++20 compiler (tested: GCC 13, Clang 18, MinGW-w64 GCC 13; MSVC 2022
@@ -148,13 +165,19 @@ Optional: Qt 6.2+ (Qt adapter and demos), Python 3.9+ with PySide6, the .NET 8 S
 cmake --preset linux-release && cmake --build build/linux-release
 ctest --preset linux-release
 
-# Windows (Visual Studio 2022, from a developer prompt)
+# Windows (Visual Studio 2022 or newer, from a developer prompt)
 cmake --preset windows-msvc && cmake --build build/windows-msvc --config Release
 ctest --preset windows-msvc
 
 # Windows from Linux (MinGW-w64; the tests run with Wine)
 cmake --preset windows-cross && cmake --build build/windows-cross && ctest --preset windows-cross
+
+# 64-bit ARM Linux (Raspberry Pi OS 64-bit) from x86-64 Linux: g++-aarch64-linux-gnu, the tests run with qemu-user
+cmake --preset linux-arm64-cross && cmake --build build/linux-arm64-cross && ctest --preset linux-arm64-cross
 ```
+
+On the ARM machine itself (a Raspberry Pi 4/5 with the 64-bit system) the `linux-release`
+preset builds as on any Linux.
 
 The Qt adapter is built when Qt 6 is found. The libraries end up in `build/<preset>/bin`
 (`liblmb_core.so` / `lmb_core.dll`, `lmb_qt6`, `lmb_win32`).
@@ -171,13 +194,13 @@ cmake --preset linux-release -DCMAKE_INSTALL_PREFIX=/usr/local && cmake --build 
 sudo cmake --install build/linux-release        # or: --prefix <folder>, DESTDIR=... for packages
 ```
 
-This installs the libraries (`liblmb_core.so.0.1`, `liblmb_qt6.so.0.1`; the ABI version is
-`MAJOR.MINOR` while the version starts with 0), the headers, a CMake package, pkg-config files
+This installs the libraries (`liblmb_core.so.1`, `liblmb_qt6.so.1`; the ABI version is the
+major version), the headers, a CMake package, pkg-config files
 and the Qt Designer plugin. Tests and demos are not installed. Install components for packagers:
 `Runtime`, `Qt6`, `Designer`, `Win32`, `Development`.
 
 ```cmake
-find_package(LoupeMediaBox 0.1 REQUIRED COMPONENTS qt6)   # without COMPONENTS: only the core, no Qt
+find_package(LoupeMediaBox 1.0 REQUIRED COMPONENTS qt6)   # without COMPONENTS: only the core, no Qt
 target_link_libraries(app PRIVATE LoupeMediaBox::qt6)      # LoupeMediaBox::core, LoupeMediaBox::win32
 ```
 
@@ -214,10 +237,17 @@ Three demo programs, each in C++, Python and .NET and for several toolkits (in `
 `./build_demos.sh` (Linux) or `build_demos.bat` (Windows) builds them all. Every demo has a
 `--selftest` that CTest runs.
 
+Smaller examples, one per adapter, show only how to embed the box (in `examples/`): `lmb_qt_example`
+(Qt 6), `lmb_win32_example` (Win32), `examples/python/lmb_py_example.py` (PySide6) and
+`lmb_tk_example.py` (Tkinter), and `lmb_render`, a command line program that renders without a window.
+
 ## Documentation
 
+- **[The manual](manual/README.md)**: an overview, file formats, the features, integration
+  in C++/Qt/Win32, Python and .NET, all settings, tips and troubleshooting.
 - The public headers in `core/include/lmb/` describe every class and property
   (`loupe_media_box.h` is the entry point); `c_api.h` is the C API.
+- **[CHANGELOG.md](CHANGELOG.md)**: what changed in each version.
 - `docs/events.md` lists all events (generated by `tools/events/generate_events.py`).
 - The Python package has type stubs (`.pyi`); the .NET assemblies XML documentation.
 
@@ -241,6 +271,29 @@ not expected. The decoders are fuzzed with libFuzzer under
 ASan/UBSan (`tests/fuzz`, `tools/fuzz/run_fuzz.py`); every input that once failed is replayed by
 the test suite. Release builds are hardened (`LMB_HARDENING`: fortified libc calls, stack
 protector, CET, full RELRO, PIE; DEP/ASLR and Control Flow Guard on Windows).
+
+## Compatibility, threads and errors
+
+**Binary compatibility.** Within a major version (1.x) a newer `lmb_core` library replaces an older
+one without rebuilding the program: the C API, Python and .NET as well as the C++ API. For C++
+this holds with the same compiler family (a program built with MSVC uses the MSVC build of the
+library, a GCC/MinGW program the GCC one; C, Python and .NET work with either). New members come
+as new functions, enum values at the end, fields taken from a settings struct's `reserved` block
+(a new field reads zero, meaning "default", from older programs), and new interfaces derived
+from the old ones; nothing is removed or changed within a major version. Every build checks this
+against the recorded interface of the release (`tools/abi/abi_check.py`, the `abi/` folder).
+Linux packages carry the major version in the library name (`liblmb_core.so.1`).
+
+**Threads.** Use a box (and its layers, markers, overlays) from one thread, normally the UI
+thread; all events are delivered on that thread, from the calls into the box and from `tick()`.
+Decoding, audio, previews and enhanced stills run on the library's own threads and hand their
+results over through `tick()`. Loading and saving `Image`s, `ColorProfile` and `setDecodeLimits`
+work from any thread (an object from one thread at a time).
+
+**Errors.** Loading and saving return `false` (C: 0) with a message (`error` parameters,
+`layer.errorMessage()`, `onMediaError`); a broken file is an ordinary result, not an exception.
+Only programming errors throw in C++ (`std::out_of_range` for an invalid index); the C API
+catches everything at its boundary. The library writes no log: the host decides what to log.
 
 ## License
 

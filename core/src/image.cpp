@@ -38,22 +38,37 @@ Image Image::fromMemory(const void* data, std::size_t size, std::string* error) 
     return img;
 }
 
-const std::vector<std::uint8_t>& Image::iccProfile() const {
-    static const std::vector<std::uint8_t> none;
-    return icc_ ? *icc_ : none;
-}
+namespace detail {
+struct ImageMeta {
+    std::vector<std::uint8_t> icc;
+    std::vector<std::uint8_t> exif;
+};
+} // namespace detail
 
-const std::vector<std::uint8_t>& Image::exif() const {
-    static const std::vector<std::uint8_t> none;
-    return exif_ ? *exif_ : none;
+namespace {
+const std::vector<std::uint8_t> noBytes;
+
+// A copy of the metadata with one field changed (copies of the image keep theirs); none when empty.
+template <typename Change>
+std::shared_ptr<const detail::ImageMeta> changedMeta(const std::shared_ptr<const detail::ImageMeta>& meta, Change change) {
+    auto m = meta ? std::make_shared<detail::ImageMeta>(*meta) : std::make_shared<detail::ImageMeta>();
+    change(*m);
+    if (m->icc.empty() && m->exif.empty())
+        return nullptr;
+    return m;
 }
+} // namespace
+
+const std::vector<std::uint8_t>& Image::iccProfile() const { return meta_ ? meta_->icc : noBytes; }
+
+const std::vector<std::uint8_t>& Image::exif() const { return meta_ ? meta_->exif : noBytes; }
 
 void Image::setExif(std::vector<std::uint8_t> exif) {
-    exif_ = exif.empty() ? nullptr : std::make_shared<const std::vector<std::uint8_t>>(std::move(exif));
+    meta_ = changedMeta(meta_, [&](detail::ImageMeta& m) { m.exif = std::move(exif); });
 }
 
 void Image::setIccProfile(std::vector<std::uint8_t> profile) {
-    icc_ = profile.empty() ? nullptr : std::make_shared<const std::vector<std::uint8_t>>(std::move(profile));
+    meta_ = changedMeta(meta_, [&](detail::ImageMeta& m) { m.icc = std::move(profile); });
 }
 
 Color Image::pixelColor(int x, int y) const {
@@ -90,6 +105,6 @@ void setDecodeLimits(const DecodeLimits& limits) {
     limitTotalPixels = std::max(limits.maxTotalPixels, px);
 }
 
-DecodeLimits decodeLimits() { return {limitPixels.load(), limitTotalPixels.load()}; }
+DecodeLimits decodeLimits() { return {.maxPixels = limitPixels.load(), .maxTotalPixels = limitTotalPixels.load()}; }
 
 } // namespace lmb

@@ -642,6 +642,26 @@ class CoreTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 other.document.load(os.path.join(d, "missing.lmb"))
 
+    def test_document_description(self):
+        import os
+        import tempfile
+        box = make_box((40, 30))
+        with tempfile.TemporaryDirectory() as d:
+            box.layers.add().setImage(6, 4, solid(6, 4, 9, 8, 7))
+            box.layers[0].save(os.path.join(d, "a.png"))
+            warnings = box.document.loadDescription(
+                {"document": {"name": "Card"},
+                 "layers": [{"source": "a.png", "opacity": 0.5, "style": {"stroke": {"enabled": True}}},
+                            {"source": "missing.png"}]}, d)
+            self.assertEqual(len(warnings), 1)
+            self.assertEqual(box.document.name, "Card")
+            self.assertEqual(len(box.layers), 2)
+            self.assertEqual(box.layers[0].opacity, 0.5)
+            text = box.document.description(d)
+            self.assertIn('"a.png"', text)
+            with self.assertRaises(ValueError):
+                box.document.loadDescription("[1,", d)
+
     def test_save_png_round_trip(self):
         box = make_box()
         box.layers.add().setImage(3, 2, solid(3, 2, 10, 200, 30))

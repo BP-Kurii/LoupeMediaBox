@@ -11,6 +11,9 @@
     <PackageReference Include="Avalonia" Version="11.2.3" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../Shared/PropertyRefresh.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../LoupeMediaBox.Core/LoupeMediaBox.Core.csproj" />
   </ItemGroup>
 </Project>

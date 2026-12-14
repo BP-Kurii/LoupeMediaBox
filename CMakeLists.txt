@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(LoupeMediaBox
-    VERSION 0.1.0
+    VERSION 1.0.0
     DESCRIPTION "Cross-platform media widget library (core + host adapters)"
     LANGUAGES C CXX)
 
@@ -122,7 +122,7 @@ if(LMB_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
 endif()
 
 if(LMB_BUILD_DEMOS)
-    add_subdirectory(demos)
+    add_subdirectory(examples)
     add_subdirectory(demo)
     if(TARGET lmb_qt6)
         add_subdirectory(apps/viewer)

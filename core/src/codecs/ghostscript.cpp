@@ -11,6 +11,7 @@
 #include <string_view>
 
 #include "codecs/codecs.h"
+#include "c_numbers.h"
 #include "io/file_io.h"
 #include "io/process.h"
 
@@ -58,10 +59,9 @@ Image renderWithGhostscript(const std::string& gs, const std::uint8_t* input, st
         return {};
     std::vector<std::string> argv = {gs, "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE"};
     argv.insert(argv.end(), options.begin(), options.end());
-    char res[32];
-    std::snprintf(res, sizeof res, "-r%.6f", dpi > 0 ? dpi : 96.0);
-    for (const char* a : {"-sDEVICE=pngalpha", static_cast<const char*>(res), "-dTextAlphaBits=4", "-dGraphicsAlphaBits=4"})
-        argv.emplace_back(a);
+    const std::string res = "-r" + formatFixed(dpi > 0 ? dpi : 96.0, 6);
+    for (const std::string& a : {std::string("-sDEVICE=pngalpha"), res, std::string("-dTextAlphaBits=4"), std::string("-dGraphicsAlphaBits=4")})
+        argv.push_back(a);
     argv.push_back("-sOutputFile=" + out);
     if (!postscript.empty()) {
         argv.push_back("-c");
@@ -89,8 +89,7 @@ Image renderRegionWithGhostscript(const std::string& gs, const std::uint8_t* inp
         error = "ghostscript: empty region";
         return {};
     }
-    char install[160];
-    std::snprintf(install, sizeof install, "<</Install {%.6f %.6f translate}>> setpagedevice", -left, -bottom);
+    const std::string install = "<</Install {" + formatFixed(-left, 6) + " " + formatFixed(-bottom, 6) + " translate}>> setpagedevice";
     std::vector<std::string> args = options;
     char geom[48];
     std::snprintf(geom, sizeof geom, "-g%dx%d", width, height);
@@ -115,7 +114,7 @@ bool epsBoundingBox(const std::uint8_t* data, std::size_t size, double box[4]) {
             continue;
         const std::string line(text.substr(at + std::strlen(key), 120));
         double v[4];
-        if (std::sscanf(line.c_str(), "%lf %lf %lf %lf", &v[0], &v[1], &v[2], &v[3]) == 4 && v[2] > v[0] && v[3] > v[1]) {
+        if (parseNumbers(line, v, 4) && v[2] > v[0] && v[3] > v[1]) {
             std::copy(v, v + 4, box);
             return true;
         }
@@ -145,7 +144,7 @@ bool pdfPageBox(const std::uint8_t* data, std::size_t size, int page, double box
         return false;
     double v[4];
     const std::size_t open = out.find('[');
-    if (open == std::string::npos || std::sscanf(out.c_str() + open + 1, "%lf %lf %lf %lf", &v[0], &v[1], &v[2], &v[3]) != 4 || !(v[2] > v[0]) || !(v[3] > v[1]))
+    if (open == std::string::npos || !parseNumbers(std::string_view(out).substr(open + 1), v, 4) || !(v[2] > v[0]) || !(v[3] > v[1]))
         return false;
     std::copy(v, v + 4, box);
     return true;

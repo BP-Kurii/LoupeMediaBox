@@ -30,6 +30,7 @@ namespace lmb {
 
 namespace detail {
 struct BoxImpl;
+struct BoxMembers;
 struct LayerAccess;
 struct LayerTemporal;
 struct TemporalState;
@@ -93,14 +94,14 @@ public:
     // The profile of the layer's pixels: after load the file's embedded one (null: none,
     // taken as sRGB). The view, composite() and saving convert from it into the
     // document's profile; image() stays as decoded. A host may assign another one.
-    const ColorProfile& colorProfile() const { return colorProfile_; }
+    const ColorProfile& colorProfile() const;
     void setColorProfile(ColorProfile profile);
     // Brightness, contrast, gamma, saturation, hue, threshold (lmb/adjustments.h);
     // image() stays unadjusted, the view and saving show the adjusted pixels.
-    Adjustments adjustments;
+    Adjustments& adjustments;
     // Position, scale, free rotation, mirroring on the document (lmb/transform.h);
     // fires onLayerTransformChange.
-    LayerTransform transform;
+    LayerTransform& transform;
     // ---- pixel access for editing hosts ----
     // The layer's pixels to write into (premultiplied BGRA, the size of image()), or
     // nullptr: not an image layer (group, media, vector, empty), editLocked, or
@@ -109,11 +110,11 @@ public:
     // source() then (a .lmb keeps the edited pixels).
     Image* lockPixels();
     void unlockPixels(Rect changed);            // an empty rectangle: nothing changed
-    bool pixelsLocked() const { return pixelsLocked_; }
+    bool pixelsLocked() const;
     // The same for the pixel mask (gray: B = G = R = value, A = 255); nullptr without one.
     Image* lockMaskPixels();
     void unlockMaskPixels(Rect changed);
-    bool pixelsModified() const { return pixelsModified_; } // edited since loaded / setImage
+    bool pixelsModified() const; // edited since loaded / setImage
     // Undo snapshots for hosts: a copy of a part of the pixels (clamped to the image;
     // null when empty), and putting one back at (x, y) like an edit (fails like lockPixels).
     Image copyRegion(Rect r) const;
@@ -122,15 +123,15 @@ public:
     bool pasteMaskRegion(const Image& part, int x, int y);
     void setMask(const Image& mask);
     void clearMask();
-    bool hasMask() const { return !mask_.isNull(); }
-    const Image& mask() const { return mask_; } // stored as gray (B = G = R = value, A = 255)
+    bool hasMask() const;
+    const Image& mask() const; // stored as gray (B = G = R = value, A = 255)
     void setVectorMask(VectorPath path, FillRule rule = FillRule::NonZero);
     void clearVectorMask();
-    bool hasVectorMask() const { return !vectorMask_.isEmpty(); }
-    const VectorPath& vectorMask() const { return vectorMask_; }
+    bool hasVectorMask() const;
+    const VectorPath& vectorMask() const;
 
     // ---- tags (free strings per layer) ----
-    const std::vector<std::string>& tags() const { return tags_; }
+    const std::vector<std::string>& tags() const;
     bool hasTag(const std::string& tag) const;
     bool addTag(const std::string& tag);      // false if it was already there
     bool removeTag(const std::string& tag);   // false if it wasn't there
@@ -144,7 +145,7 @@ public:
     bool save(const std::string& path, std::string* error = nullptr) const; // format from the extension
 
     // ---- tree ----
-    bool isGroup() const { return children_ != nullptr; }
+    bool isGroup() const;
     // The child layers of a group. Throws std::logic_error for a normal layer.
     Layers& children();
     const Layers& children() const;
@@ -168,7 +169,7 @@ public:
     // Documents with pages (PDF/AI through Ghostscript, multi-page TIFF): page 0 is the first;
     // load() shows page 0. Other files only have page 0. page() is the one shown (kept in .lmb).
     bool loadPage(const std::string& path, int page);
-    int page() const { return page_; }
+    int page() const;
     // How many pages the file has (1 for other images; 0: unreadable, or a PDF without Ghostscript).
     static int pageCount(const std::string& path);
     void setImage(Image image);
@@ -177,19 +178,19 @@ public:
     // SVG files load as vector layers: image() is the drawing at 100 % (used
     // for size, composite() and saving), and the view re-renders the vector
     // data at every zoom so it stays sharp.
-    bool isVector() const { return vector_ != nullptr; }
+    bool isVector() const;
 
     // ---- layer style (lmb/layer_style.h): Photoshop's layer effects ----
     // The library draws them around the layer (onLayerStyleChange); a group's effects follow
     // the shape of its children composed (the group is then drawn isolated).
-    const LayerStyle& style() const { return style_; }
+    const LayerStyle& style() const;
     void setStyle(const LayerStyle& style);
 
     // ---- text layers (lmb/text.h) ----
     // Makes it a text layer (laid out and drawn by the library, sharp at any zoom); the
     // layer's size follows the text. Again with new settings to change it. Not on groups.
     void setText(const TextSettings& settings);
-    bool isText() const { return text_ != nullptr; }
+    bool isText() const;
     const TextSettings& textSettings() const; // (defaults when it isn't a text layer)
     // The caret geometry for host text editing, in layer pixels as shown (rotation
     // applied, before layer.transform). Indexes are code points, 0..textLength().
@@ -200,24 +201,24 @@ public:
     int textLineStart(int index) const;                       // Home / End
     int textLineEnd(int index) const;
     // Media layers (animated GIF/WebP/APNG; later video/audio) play on the box's timeline.
-    bool isMedia() const { return media_ != nullptr; }
+    bool isMedia() const;
     double mediaDuration() const; // seconds, 0 for still images
     // The video is decoded on the GPU right now (box.hardwareDecoding; false
     // after a fallback to software, and always false for the ffmpeg program
     // backend, which doesn't report it).
     bool isHardwareDecoded() const;
     // The shown video frame is the enhanced still (controlPanel.stillEnhancement).
-    bool isStillEnhanced() const { return stillEnhanced_; }
+    bool isStillEnhanced() const;
 
     // The decoded pixels. A video playing while zoomed out is decoded at the view's level
     // (halved one or more times, LMB_REDUCED_DECODING=0 turns it off); paused, zoomed in
     // or not shown it is the full frame. size() is always the full size.
-    const Image& image() const { return image_; }
+    const Image& image() const;
     Size size() const; // as shown: turned by `rotation` (image().size() is the decoded one, maybe reduced)
-    bool hasError() const { return !error_.empty(); }
-    const std::string& errorMessage() const { return error_; }
+    bool hasError() const;
+    const std::string& errorMessage() const;
     // The file the layer was loaded from ("" after loadFromMemory/setImage).
-    const std::string& source() const { return source_; }
+    const std::string& source() const;
 
 private:
     friend class Layers;
@@ -366,6 +367,10 @@ private:
     mutable std::shared_ptr<detail::AsyncRaster> asyncRaster_;
     mutable double vectorMs_ = 0.0; // how long the last SVG raster took (slow ones go to a worker)
     mutable double vectorOriginX_ = 0.0, vectorOriginY_ = 0.0;
+    // The objects behind `adjustments` and `transform` (kept here, so they can grow without
+    // moving the public members of a layer).
+    Adjustments adjustmentsStorage_;
+    LayerTransform transformStorage_;
 };
 
 // A layer stack: box.layers (top level) or a group's children().
@@ -396,8 +401,8 @@ public:
     bool moveDown(std::size_t index);
     void clear();                        // layers whose removal is canceled stay
 
-    std::size_t count() const { return items_.size(); }
-    bool empty() const { return items_.empty(); }
+    std::size_t count() const;
+    bool empty() const;
 
     // Throw std::out_of_range for invalid indexes.
     Layer& operator[](std::size_t index);
@@ -411,10 +416,11 @@ public:
     // All layers below this stack (recursively) that have `tag`, bottom to top.
     std::vector<Layer*> findByTag(const std::string& tag);
 
-    Layer* owner() const { return owner_; } // the group these layers belong to (nullptr: box.layers)
+    Layer* owner() const; // the group these layers belong to (nullptr: box.layers)
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     friend class Layer;
     Layers(detail::BoxImpl& d, Layer* owner);
     Layer& insertNew(std::size_t index, bool group, const std::string& name);

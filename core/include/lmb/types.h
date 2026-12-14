@@ -3,9 +3,22 @@
 // Small value types shared by the whole API: sizes, points, rectangles, colors, and the
 // hardware decoding modes.
 
+#include <cstddef>
 #include <cstdint>
 
 namespace lmb {
+
+// Room at the end of a settings or event struct for fields that later 1.x versions add. A
+// program built against an older version allocates and passes these structs with its own
+// size, so the size must not change within a major version: a new field takes its bytes from
+// here. Old programs leave the bytes zero, so a field taken from here means "default / off"
+// when it is zero, and only plain values (numbers, flags, enums) can go here.
+template <std::size_t Bytes>
+struct Reserved {
+    static_assert(Bytes % 8 == 0, "whole 8-byte slots");
+    alignas(8) std::byte bytes[Bytes]{};
+    friend bool operator==(const Reserved&, const Reserved&) = default;
+};
 
 // Video decoding on the GPU through FFmpeg's hwaccel (box.hardwareDecoding).
 // Off by default: a hardware decoder takes GPU memory (a 4K stream a few

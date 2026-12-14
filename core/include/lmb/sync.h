@@ -22,7 +22,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; }
+namespace detail { struct BoxImpl; struct BoxMembers; }
 
 enum class SyncMode : std::uint8_t { Relative, Absolute };
 
@@ -38,6 +38,7 @@ public:
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit Sync(detail::BoxImpl& d);
     detail::BoxImpl& d_;
 };

@@ -6,9 +6,11 @@ video; without one a short clip is made from the second photo with ffmpeg.
 
     QT_QPA_PLATFORM=offscreen .venv/bin/python tools/docs/make_screenshots.py photo1.jpg photo2.jpg photo3.jpg [video]
 
-Writes assets/screenshots/{editor,zoom,compare,mediaplayer,controlpanel}.png.
+Writes assets/screenshots/{editor,zoom,compare,mediaplayer,controlpanel}.png (the README) and the
+same files into manual/images (the manual).
 """
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,6 +31,7 @@ import loupemediabox as lmb  # noqa: E402
 from loupemediabox.qt import LoupeMediaBoxWidget  # noqa: E402
 
 OUT = os.path.join(ROOT, "assets", "screenshots")
+MANUAL = os.path.join(ROOT, "manual", "images")
 
 
 def pump(app, seconds):
@@ -42,7 +45,14 @@ def grab(app, widget, name):
     pump(app, 0.3)
     path = os.path.join(OUT, name)
     widget.grab().save(path)
-    print("wrote", os.path.relpath(path, ROOT))
+    publish(path)
+
+
+def publish(path):
+    """reports a written screenshot and copies it into the manual's images"""
+    os.makedirs(MANUAL, exist_ok=True)
+    shutil.copyfile(path, os.path.join(MANUAL, os.path.basename(path)))
+    print("wrote", os.path.relpath(path, ROOT), "and manual/images")
 
 
 def luma_stats(img):
@@ -195,7 +205,7 @@ def mediaplayer_shot(app, video):
     shot = view.grab()
     strip = min(150, shot.height())
     shot.copy(0, shot.height() - strip, shot.width(), strip).save(os.path.join(OUT, "controlpanel.png"))
-    print("wrote", os.path.relpath(os.path.join(OUT, "controlpanel.png"), ROOT))
+    publish(os.path.join(OUT, "controlpanel.png"))
     p.close()
 
 

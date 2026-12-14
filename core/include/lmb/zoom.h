@@ -13,7 +13,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; }
+namespace detail { struct BoxImpl; struct BoxMembers; }
 
 enum class PanAxis : std::uint8_t { Both, HorizontalOnly, VerticalOnly };
 
@@ -105,6 +105,7 @@ public:
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit Zoom(detail::BoxImpl& d);
     detail::BoxImpl& d_;
 };

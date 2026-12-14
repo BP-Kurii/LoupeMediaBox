@@ -37,7 +37,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; }
+namespace detail { struct BoxImpl; struct BoxMembers; }
 
 struct KeyCombo {
     Key key = Key::Unknown;
@@ -128,6 +128,7 @@ public:
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit Hotkeys(detail::BoxImpl& d);
     detail::BoxImpl& d_;
 };

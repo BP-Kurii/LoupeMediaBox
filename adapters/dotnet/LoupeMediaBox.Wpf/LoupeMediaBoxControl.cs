@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -19,8 +20,10 @@ namespace Lmb.Wpf;
 
 /// <summary>The LoupeMediaBox as a WPF element. The core runs in device pixels:
 /// at 100 % one image pixel is one physical pixel. Owns its Box; Dispose (or unloading the
-/// window) frees it.</summary>
-public class LoupeMediaBoxControl : FrameworkElement, IDisposable
+/// window) frees it. In the XAML designer it has no box (no native library there): it draws
+/// a placeholder and keeps the designer properties.</summary>
+[Description("Shows images, video and audio with zoom, pan, layers and a media player.")]
+public partial class LoupeMediaBoxControl : FrameworkElement, IDisposable
 {
     private WriteableBitmap? bitmap;
     private readonly DispatcherTimer tickTimer;
@@ -30,18 +33,27 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
     private readonly VisualCollection docks;
     private readonly FrameworkElement?[] dockContent = new FrameworkElement?[4];
 
-    public LoupeMediaBox Box { get; } = new();
+    private readonly LoupeMediaBox? box; // null in the designer
+
+    /// <summary>The core. Not available in the XAML designer.</summary>
+    [Browsable(false)]
+    public LoupeMediaBox Box => box ?? throw new InvalidOperationException("LoupeMediaBox has no box in the designer");
     // the spec's sub-objects directly on the control
-    public Zoom Zoom => Box.Zoom;
-    public Layers Layers => Box.Layers;
-    public ControlPanel ControlPanel => Box.ControlPanel;
-    public Markers Markers => Box.Markers;
-    public Document Document => Box.Document;
-    public Editing Editing => Box.Editing;
-    public Overlays Overlays => Box.Overlays;
-    public Hotkeys Hotkeys => Box.Hotkeys;
-    public Docks Docks => Box.Docks;
-    public Minimap Minimap => Box.Minimap;
+    [Browsable(false)] public Zoom Zoom => Box.Zoom;
+    [Browsable(false)] public Layers Layers => Box.Layers;
+    [Browsable(false)] public ControlPanel ControlPanel => Box.ControlPanel;
+    [Browsable(false)] public Markers Markers => Box.Markers;
+    [Browsable(false)] public Document Document => Box.Document;
+    [Browsable(false)] public Editing Editing => Box.Editing;
+    [Browsable(false)] public Overlays Overlays => Box.Overlays;
+    [Browsable(false)] public Hotkeys Hotkeys => Box.Hotkeys;
+    [Browsable(false)] public Docks Docks => Box.Docks;
+    [Browsable(false)] public Minimap Minimap => Box.Minimap;
+
+    // Visual Studio's XAML designer runs in its own processes (WpfSurface, XDesProc); the native
+    // library must never be loaded there, even if the design-mode flag isn't set yet.
+    private static readonly bool designerProcess =
+        System.Diagnostics.Process.GetCurrentProcess().ProcessName is "WpfSurface" or "XDesProc" or "devenv";
 
     public LoupeMediaBoxControl()
     {
@@ -52,6 +64,10 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
         docks = new VisualCollection(this);
         tickTimer = new DispatcherTimer(DispatcherPriority.Render, Dispatcher) { Interval = TimeSpan.FromMilliseconds(10) };
+        LayerDefinitions.Changed += (_, _) => ContentChanged();
+        if (designerProcess || DesignerProperties.GetIsInDesignMode(new DependencyObject()))
+            return; // (the designer: no box, a placeholder)
+        box = new LoupeMediaBox();
         tickTimer.Tick += (_, _) =>
         {
             Box.Tick();
@@ -69,6 +85,8 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
         Box.FullscreenMenuRequest += (_, _) => ToggleFullscreenMenu();
         Box.DockGeometryChange += (_, _) => InvalidateArrange();
         Box.DockVisibilityChange += (_, _) => InvalidateArrange();
+        bindingRefresh = new PropertyRefresh(Box, a => { Dispatcher.BeginInvoke(DispatcherPriority.DataBind, a); return true; },
+                                RefreshDesignerProperties);
         SizeChanged += (_, _) => SyncViewport();
         Loaded += (_, _) => SyncViewport();
     }
@@ -76,13 +94,16 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
     public void Dispose()
     {
         tickTimer.Stop();
-        Box.Dispose();
+        bindingRefresh?.Stop();
+        box?.Dispose();
         GC.SuppressFinalize(this);
     }
 
     // ---- size, DPI, painting -------------------------------------------------------
     private void SyncViewport()
     {
+        if (box == null)
+            return;
         scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         Box.SetDevicePixelRatio(scale);
         Box.SetViewportSize((int)Math.Round(ActualWidth * scale), (int)Math.Round(ActualHeight * scale));
@@ -126,6 +147,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnRender(DrawingContext dc)
     {
+        if (box == null)
+        {
+            DrawPlaceholder(dc);
+            return;
+        }
         SizeI v = Box.ViewportSize;
         if (v.IsEmpty)
             return;
@@ -145,6 +171,48 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
         DrawMessages(dc);
         PlaceIme();
     }
+
+    // in the designer: the background color and the name
+    private void DrawPlaceholder(DrawingContext dc)
+    {
+        System.Windows.Media.Color c = BackgroundColor;
+        dc.DrawRectangle(new SolidColorBrush(c), null, new Rect(0, 0, ActualWidth, ActualHeight));
+        bool light = (c.R * 299 + c.G * 587 + c.B * 114) / 1000 > 128;
+        Brush ink = light ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(48, 48, 48)) : new SolidColorBrush(System.Windows.Media.Color.FromRgb(224, 224, 224));
+        var pen = new Pen(ink, 1) { DashStyle = DashStyles.Dash };
+        dc.DrawRectangle(null, pen, new Rect(0.5, 0.5, Math.Max(0, ActualWidth - 1), Math.Max(0, ActualHeight - 1)));
+        string label = string.IsNullOrEmpty(Name) ? "LoupeMediaBox" : $"{Name} (LoupeMediaBox)";
+        var text = new FormattedText(label, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 13, ink, 1.0);
+        dc.DrawText(text, new Point((ActualWidth - text.Width) / 2, (ActualHeight - text.Height) / 2));
+        string summary = ContentSummary();
+        if (summary.Length > 0)
+        {
+            var small = new FormattedText(summary, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, ink, 1.0);
+            dc.DrawText(small, new Point((ActualWidth - small.Width) / 2, (ActualHeight + text.Height) / 2 + 2));
+        }
+    }
+
+    // a designer property changed (DesignerProperties.g.cs): to the box, or a new placeholder
+    private void Apply(object value, Action<LoupeMediaBox, object> set)
+    {
+        if (syncingFromBox)
+            return; // (the value came from the box)
+        if (box != null)
+            set(box, value);
+        else
+            InvalidateVisual();
+    }
+    // two-way binding: a value the box changed itself goes into the property without
+    // replacing a binding (SetCurrentValue) and without being written back to the box
+    private bool syncingFromBox;
+    private readonly PropertyRefresh? bindingRefresh;
+    private void SyncFromBox(DependencyProperty property, object value)
+    {
+        if (!Equals(GetValue(property), value))
+            SetCurrentValue(property, value);
+    }
+    private static System.Windows.Media.Color FromLmb(Lmb.Color c) => System.Windows.Media.Color.FromArgb(c.A, c.R, c.G, c.B);
+    private static Lmb.Color ToLmb(System.Windows.Media.Color c) => new(c.R, c.G, c.B, c.A);
 
     // the core's messages, dark rounded boxes in the middle, stacked
     private void DrawMessages(DrawingContext dc)
@@ -214,6 +282,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnMouseDown(MouseButtonEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnMouseDown(e);
+            return;
+        }
         Focus();
         CaptureMouse();
         var (x, y) = Core(e);
@@ -227,6 +300,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnMouseUp(e);
+            return;
+        }
         var (x, y) = Core(e);
         e.Handled = Box.ProcessMouseRelease(x, y, ToButton(e.ChangedButton), CurrentModifiers());
         if (Mouse.LeftButton == MouseButtonState.Released && Mouse.RightButton == MouseButtonState.Released &&
@@ -237,6 +315,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnMouseMove(e);
+            return;
+        }
         var (x, y) = Core(e);
         Box.ProcessMouseMove(x, y, CurrentModifiers());
         base.OnMouseMove(e);
@@ -244,6 +327,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnMouseWheel(e);
+            return;
+        }
         var (x, y) = Core(e);
         e.Handled = Box.ProcessWheel(x, y, e.Delta / 120.0, CurrentModifiers());
         base.OnMouseWheel(e);
@@ -251,6 +339,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnMouseLeave(MouseEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnMouseLeave(e);
+            return;
+        }
         Box.ProcessMouseLeave();
         base.OnMouseLeave(e);
     }
@@ -310,6 +403,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnKeyDown(e);
+            return;
+        }
         Lmb.Key k = ToKey(e.Key == WpfKey.System ? e.SystemKey : e.Key); // (Alt and Alt+key come as system keys)
         if (k != Lmb.Key.Unknown && Box.ProcessKeyPress(k, CurrentModifiers(), e.IsRepeat))
             // (Tab returning false: WPF moves the focus on.) While typing, a key that makes a
@@ -328,6 +426,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
     // Editing.TextInput: typed characters (input method included)
     protected override void OnTextInput(TextCompositionEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnTextInput(e);
+            return;
+        }
         if (!string.IsNullOrEmpty(e.Text) && Box.ProcessTextInput(e.Text))
             e.Handled = true;
         base.OnTextInput(e);
@@ -335,6 +438,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnKeyUp(KeyEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnKeyUp(e);
+            return;
+        }
         Lmb.Key k = ToKey(e.Key == WpfKey.System ? e.SystemKey : e.Key);
         if (k != Lmb.Key.Unknown && Box.ProcessKeyRelease(k, CurrentModifiers()))
             e.Handled = true; // (Alt tapped in fullscreen: no menu mode of the host window)
@@ -343,6 +451,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnGotKeyboardFocus(e);
+            return;
+        }
         ime.Reset();
         if (e.NewFocus == this)
         {
@@ -358,6 +471,11 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
 
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
     {
+        if (box == null)
+        {
+            base.OnLostKeyboardFocus(e);
+            return;
+        }
         if (e.OldFocus == this)
             Box.ProcessFocusOut();
         base.OnLostKeyboardFocus(e);
@@ -387,7 +505,8 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
             content.MouseLeave += DockHover;
             content.IsKeyboardFocusWithinChanged += DockFocus;
         }
-        Box.Docks[side].Enabled = content != null;
+        if (box != null)
+            box.Docks[side].Enabled = content != null;
         InvalidateArrange();
     }
 
@@ -431,7 +550,7 @@ public class LoupeMediaBoxControl : FrameworkElement, IDisposable
     {
         for (int i = 0; i < 4; ++i)
         {
-            if (dockContent[i] is not FrameworkElement c)
+            if (dockContent[i] is not FrameworkElement c || box == null)
                 continue;
             RectF g = Box.Docks[(DockSide)i].Geometry; // device pixels; empty: hidden
             if (g.IsEmpty)

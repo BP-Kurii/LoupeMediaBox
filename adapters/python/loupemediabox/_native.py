@@ -36,7 +36,7 @@ def _candidates():
     repo = here.parents[2]  # adapters/python/loupemediabox -> repository root
     found = []
     for name in _library_names():
-        found += glob.glob(str(repo / "build" / "*" / "bin" / name))
+        found += [p for p in glob.glob(str(repo / "build" / "*" / "bin" / name)) if os.path.exists(p)]  # (no broken links)
     for path in sorted(found, key=os.path.getmtime, reverse=True):
         yield Path(path)
 
@@ -459,6 +459,9 @@ DRAW_OVERLAY_CALLBACK = ctypes.CFUNCTYPE(None, _V, _V, i, i)
 lmb_box_set_draw_overlay_callback = _fn("lmb_box_set_draw_overlay_callback", None, B, DRAW_OVERLAY_CALLBACK, _V)
 lmb_document_save = _fn("lmb_document_save", i, B, ctypes.c_char_p, i, i, i, ctypes.c_char_p, i)
 lmb_document_load = _fn("lmb_document_load", i, B, ctypes.c_char_p, ctypes.c_char_p, i, ctypes.c_char_p, i)
+lmb_document_load_description = _fn("lmb_document_load_description", i, B, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, i,
+                                    ctypes.c_char_p, i)
+lmb_document_description = _fn("lmb_document_description", i, B, ctypes.c_char_p, ctypes.c_char_p, i)
 lmb_layer_set_name = _fn("lmb_layer_set_name", None, L, ctypes.c_char_p)
 lmb_layer_has_error = _fn("lmb_layer_has_error", i, L)
 lmb_layer_get_error = _fn("lmb_layer_get_error", i, L, ctypes.c_char_p, i)

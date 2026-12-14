@@ -125,6 +125,28 @@ public sealed unsafe class Document
         string text = Strings.Error(warn);
         return text.Length == 0 ? Array.Empty<string>() : text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
+
+    /// <summary>Builds the box from a description: the .lmb manifest's JSON without pictures, as the
+    /// designers write it. "layers" replaces the layers, "document" the document; other settings
+    /// change only when they are there. Sources are relative to <paramref name="baseDirectory"/>
+    /// (null or empty: the current directory) or absolute. Returns the warnings (missing sources);
+    /// throws FormatException for JSON that is no description.</summary>
+    public IReadOnlyList<string> LoadDescription(string json, string? baseDirectory = null)
+    {
+        byte[] err = new byte[1024], warn = new byte[65536];
+        int r;
+        fixed (byte* e = err)
+        fixed (byte* w = warn)
+            r = Native.lmb_document_load_description(box.H, json, baseDirectory ?? "", e, err.Length, w, warn.Length);
+        if (r != 0)
+            throw new FormatException(Strings.Error(err));
+        string text = Strings.Error(warn);
+        return text.Length == 0 ? Array.Empty<string>() : text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    /// <summary>The box as a description (JSON; sources relative to <paramref name="baseDirectory"/> where possible).</summary>
+    public string Description(string? baseDirectory = null) =>
+        Strings.Read((p, n) => Native.lmb_document_description(box.H, baseDirectory ?? "", (byte*)p, n));
 }
 
 /// <summary>A playback time range on the timeline (seconds); null = the timeline start / end.</summary>

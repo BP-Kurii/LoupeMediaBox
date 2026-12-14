@@ -1793,6 +1793,31 @@ class Document:
         text = warn.value.decode("utf-8", "replace")
         return [w for w in text.split("\n") if w]
 
+    def loadDescription(self, description, baseDirectory="") -> "List[str]":
+        """Builds the box from a description (the .lmb manifest's JSON without pictures; a str
+        or a dict): "layers" replaces the layers, "document" the document, other settings change
+        only when they are there. Sources are relative to `baseDirectory` ("" = the current
+        directory) or absolute. Returns the warnings (missing sources); raises ValueError for
+        JSON that is no description."""
+        if not isinstance(description, str):
+            description = json.dumps(description)
+        err = ctypes.create_string_buffer(1024)
+        warn = ctypes.create_string_buffer(65536)
+        rc = n.lmb_document_load_description(self._box._h, description.encode("utf-8"), str(baseDirectory).encode("utf-8"),
+                                             err, len(err), warn, len(warn))
+        if rc != 0:
+            raise ValueError(err.value.decode("utf-8", "replace"))
+        text = warn.value.decode("utf-8", "replace")
+        return [w for w in text.split("\n") if w]
+
+    def description(self, baseDirectory="") -> str:
+        """The box as a description (JSON text; sources relative to `baseDirectory` where possible)."""
+        base = str(baseDirectory).encode("utf-8")
+        size = n.lmb_document_description(self._box._h, base, None, 0)
+        buf = ctypes.create_string_buffer(size + 1)
+        n.lmb_document_description(self._box._h, base, buf, size + 1)
+        return buf.value.decode("utf-8", "replace")
+
     @property
     def channels(self) -> int:
         return n.lmb_document_get_channels(self._box._h)

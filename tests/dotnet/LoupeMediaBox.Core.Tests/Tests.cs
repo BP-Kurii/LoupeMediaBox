@@ -118,8 +118,9 @@ static partial class T
         ms.Write("junk"u8);
         ms.Write(video);
         ms.Position = 4;
-        if (!l.Load(ms) && l.ErrorMessage == "ffmpeg not found")
-            return; // (no FFmpeg)
+        if (Library.FfmpegVersion == "")
+            return; // (no FFmpeg: bytes from memory then only count as an image)
+        l.Load(ms);
         Check(l.IsMedia);
         Equal(new SizeI(64, 48), l.Size);
         Equal(ms.Length, ms.Position); // read to the end
@@ -281,6 +282,74 @@ static partial class T
         Equal(new PointF(3.5, 1.5), other.Markers[0]);
         Equal(new TimeRange(null, 0.5), other.ControlPanel.GetTimeRange(0));
         Check(Throws<IOException>(() => other.Document.Load(Path.Combine(dir, "missing.lmb"))));
+    }
+
+    [Test("document description: layers from their sources, only the given parts change, back as JSON")]
+    static void DocumentDescription()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "lmb_dotnet_description");
+        Directory.CreateDirectory(dir);
+        using (var source = MakeBox())
+        {
+            source.Layers.Add().SetImage(Solid(8, 4, Color.FromRgb(10, 200, 10)));
+            source.Save(Path.Combine(dir, "a.png"));
+        }
+        using var box = MakeBox();
+        var warnings = box.Document.LoadDescription(
+            """{"document": {"name": "Card"}, "layers": [{"source": "a.png", "opacity": 0.5}, {"source": "gone.png"}]}""", dir);
+        Equal(1, warnings.Count);
+        Equal("Card", box.Document.Name);
+        Equal(2, box.Layers.Count);
+        Equal(0.5, box.Layers[0].Opacity);
+        Equal(new SizeI(8, 4), box.Layers[0].Size);
+        Check(box.Document.Description(dir).Contains("\"a.png\""));
+        Check(Throws<FormatException>(() => box.Document.LoadDescription("[1,", dir)));
+    }
+
+    [Test("layer definitions (designers): file, group, text, placement, adjustments and style become layers")]
+    static void LayerDefinitions()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "lmb_dotnet_definitions");
+        Directory.CreateDirectory(dir);
+        using (var source = MakeBox())
+        {
+            source.Layers.Add().SetImage(Solid(8, 4, Color.FromRgb(10, 200, 10)));
+            source.Save(Path.Combine(dir, "a.png"));
+        }
+        var photo = new LayerDefinition { Source = "a.png", Name = "photo", Opacity = 0.75, X = 3, Brightness = 0.2, Tags = "x, y" };
+        photo.Style.DropShadow.Enabled = true;
+        photo.Style.DropShadow.Distance = 7;
+        photo.Style.DropShadow.Color = System.Drawing.Color.FromArgb(255, 255, 0, 0);
+        photo.Style.Bevel.Enabled = true;
+        photo.Style.Bevel.Style = BevelStyle.Emboss;
+        photo.Style.Bevel.GlossContour = "Gaussian";
+        var group = new LayerDefinition { Kind = LayerKind.Group, Name = "g", BlendMode = BlendMode.Multiply };
+        group.Children.Add(new LayerDefinition { Kind = LayerKind.Text, Text = "Hi \"you\"", FontSize = 20, Visible = false });
+        string json = LayerDefinition.ToDescription(new[] { photo, group });
+        using var box = MakeBox();
+        var warnings = box.Document.LoadDescription(json, dir);
+        Equal(0, warnings.Count);
+        Equal(2, box.Layers.Count);
+        Layer l = box.Layers[0];
+        Equal("photo", l.Name);
+        Equal(0.75, l.Opacity);
+        Equal(3.0, l.Transform.X);
+        Equal(0.2, l.Adjustments.Brightness);
+        Check(l.HasTag("y"));
+        LayerStyle st = l.Style;
+        Check((bool)st.DropShadow["enabled"]!);
+        Equal(7.0, (double)st.DropShadow["distance"]!);
+        Equal(Color.FromRgb(255, 0, 0), (Color)st.DropShadow["color"]!);
+        Equal("Emboss", (string)st.Bevel["style"]!);
+        Check(!(bool)st.InnerShadow["enabled"]!);
+        Layer g = box.Layers[1];
+        Check(g.IsGroup);
+        Equal(BlendMode.Multiply, g.BlendMode);
+        Equal(1, g.Children.Count);
+        Check(g.Children[0].IsText);
+        Equal("Hi \"you\"", g.Children[0].TextSettings.Text);
+        Check(!g.Children[0].Visible);
+        Equal("{}", new LayerStyleDefinition().ToJson());
     }
 
     [Test("still hook: before (cancel all), the host's still from a thread; after sees both pictures")]

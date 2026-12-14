@@ -1,6 +1,7 @@
 #pragma once
 // Qt Designer plugin for lmb::qt::LoupeMediaBoxWidget: the widget in Designer's widget box
-// (group "LoupeMediaBox") with its Qt properties editable; .ui files then create it.
+// (group "LoupeMediaBox") with its Qt properties editable and an "Edit Layers..." dialog;
+// .ui files then create it.
 
 #include <QtUiPlugin/QDesignerCustomWidgetInterface>
 
@@ -17,13 +18,14 @@ public:
     QString toolTip() const override { return QStringLiteral("Image, video and audio view with zoom, layers and a control panel"); }
     QString whatsThis() const override { return toolTip(); }
     QString includeFile() const override { return QStringLiteral("lmb/qt/loupe_media_box_widget.h"); }
-    QIcon icon() const override { return {}; }
+    QIcon icon() const override;
     bool isContainer() const override { return false; }
     QWidget* createWidget(QWidget* parent) override;
     bool isInitialized() const override { return initialized_; }
-    void initialize(QDesignerFormEditorInterface*) override { initialized_ = true; }
+    void initialize(QDesignerFormEditorInterface* core) override; // registers "Edit Layers..." 
     QString domXml() const override;
 
 private:
     bool initialized_ = false;
+    QDesignerFormEditorInterface* core_ = nullptr;
 };

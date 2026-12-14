@@ -122,6 +122,28 @@ std::string temporaryPath(const std::string& suffix) {
     return toUtf8((ec ? fs::path(".") : dir) / name);
 }
 
+std::string createTemporaryFile(const std::string& suffix) {
+    std::string path;
+    for (int attempt = 0; attempt < 32; ++attempt) {
+        path = temporaryPath(suffix);
+#ifdef _WIN32
+        const HANDLE h = CreateFileW(pathFromUtf8(path).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                     FILE_ATTRIBUTE_TEMPORARY, nullptr);
+        if (h != INVALID_HANDLE_VALUE) { // (the account's temporary folder is private to it)
+            CloseHandle(h);
+            return path;
+        }
+#else
+        const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+        if (fd >= 0) {
+            ::close(fd);
+            return path;
+        }
+#endif
+    }
+    return path; // (writing to it reports the error)
+}
+
 TemporaryFile::~TemporaryFile() {
     std::error_code ec;
     fs::remove(pathFromUtf8(path), ec);
@@ -311,6 +333,12 @@ struct ChildProcess::Impl {
 std::unique_ptr<ChildProcess> ChildProcess::start(const std::vector<std::string>& argv, std::string& error) {
     if (argv.empty()) {
         error = "no program";
+        return nullptr;
+    }
+    // (posix_spawn reports a missing program only where the C library learns of the failed
+    // exec; under emulators like qemu-user, and with some older C libraries, it does not)
+    if (::access(argv[0].c_str(), X_OK) != 0) {
+        error = "cannot start " + argv[0];
         return nullptr;
     }
     int fds[2];

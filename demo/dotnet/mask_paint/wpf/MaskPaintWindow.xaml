@@ -1,0 +1,55 @@
+<Window x:Class="Lmb.Demo.MaskPaint.MaskPaintWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lmb="clr-namespace:Lmb.Wpf;assembly=LoupeMediaBox.Wpf"
+        Title="LoupeMediaBox Mask Paint" Width="1200" Height="800">
+    <DockPanel x:Name="root">
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_File">
+                <MenuItem Header="_Open image…" InputGestureText="Ctrl+O" Click="OpenImage_Click" />
+                <MenuItem Header="_Load mask…" InputGestureText="Ctrl+L" Click="LoadMask_Click" />
+                <MenuItem Header="_Save mask…" InputGestureText="Ctrl+S" Click="SaveMask_Click" />
+                <MenuItem Header="Save the colored _overlay…" Click="SaveOverlay_Click" />
+                <Separator />
+                <MenuItem Header="_Quit" Click="Quit_Click" />
+            </MenuItem>
+            <MenuItem x:Name="editMenu" Header="_Edit">
+                <MenuItem Header="_Undo" InputGestureText="Ctrl+Z" Click="Undo_Click" />
+                <MenuItem Header="_Redo" InputGestureText="Ctrl+Y" Click="Redo_Click" />
+                <MenuItem Header="Smaller brush" Click="SmallerBrush_Click" />
+                <MenuItem Header="Larger brush" Click="LargerBrush_Click" />
+            </MenuItem>
+            <MenuItem x:Name="selectMenu" Header="_Select" />
+            <MenuItem Header="_View">
+                <MenuItem Header="Fit" InputGestureText="Ctrl+0" Click="Fit_Click" />
+                <MenuItem Header="100 %" InputGestureText="Ctrl+1" Click="Original_Click" />
+                <MenuItem x:Name="pixelGridItem" Header="Pixel grid" IsCheckable="True" IsChecked="True" Click="PixelGrid_Click" />
+            </MenuItem>
+        </Menu>
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="status" Margin="6,2,6,2" />
+        </StatusBar>
+        <!-- the tool panel: moved into the box's right dock area when the window is made -->
+        <StackPanel x:Name="toolPanel" DockPanel.Dock="Right" Width="220" Margin="6"
+                    Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
+            <RadioButton x:Name="handRadio" GroupName="tool" Margin="0,2,0,2" Content="Hand (pan)" />
+            <RadioButton x:Name="brushRadio" GroupName="tool" Margin="0,2,0,2" Content="Brush (pixel-exact)" />
+            <RadioButton x:Name="eraserRadio" GroupName="tool" Margin="0,2,0,2" Content="Eraser" />
+            <RadioButton x:Name="fillRadio" GroupName="tool" Margin="0,2,0,2" Content="Fill (by color)" />
+            <RadioButton x:Name="selectRectRadio" GroupName="tool" Margin="0,2,0,2" Content="Select: rectangle" />
+            <RadioButton x:Name="selectEllipseRadio" GroupName="tool" Margin="0,2,0,2" Content="Select: ellipse" />
+            <RadioButton x:Name="selectLassoRadio" GroupName="tool" Margin="0,2,0,2" Content="Select: lasso" />
+            <RadioButton x:Name="selectWandRadio" GroupName="tool" Margin="0,2,0,2" Content="Select: magic wand (by color)" />
+            <TextBlock Text="Classes" Margin="0,6,0,2" />
+            <ListBox x:Name="classList" Height="170" SelectionChanged="ClassList_SelectionChanged" />
+            <TextBlock x:Name="radiusLabel" Text="Brush radius (px)" Margin="0,6,0,0" />
+            <Slider x:Name="radiusSlider" Minimum="0" Maximum="100" ValueChanged="Radius_ValueChanged" />
+            <TextBlock x:Name="toleranceLabel" Text="Fill tolerance" />
+            <Slider x:Name="toleranceSlider" Minimum="0" Maximum="255" ValueChanged="Tolerance_ValueChanged" />
+            <TextBlock x:Name="opacityLabel" Text="Mask opacity %" />
+            <Slider x:Name="opacitySlider" Minimum="0" Maximum="100" Value="60" ValueChanged="Opacity_ValueChanged" />
+            <CheckBox x:Name="showMaskCheck" Content="Show the mask" IsChecked="True" Margin="0,4,0,0" Click="ShowMask_Click" />
+        </StackPanel>
+        <lmb:LoupeMediaBoxControl x:Name="View" EditingEnabled="True" Interpolation="Nearest" PixelGrid="True" />
+    </DockPanel>
+</Window>

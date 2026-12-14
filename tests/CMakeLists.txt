@@ -94,9 +94,10 @@ if(TARGET lmb_qt6)
     find_package(Qt6 QUIET COMPONENTS UiTools)
     if(TARGET lmb_qt6_designer AND TARGET Qt6::UiTools)
         add_executable(lmb_qt_designer_tests qt/test_designer_plugin.cpp)
-        target_link_libraries(lmb_qt_designer_tests PRIVATE Qt6::UiTools Qt6::UiPlugin Qt6::Widgets)
+        target_link_libraries(lmb_qt_designer_tests PRIVATE lmb_qt6 Qt6::UiTools Qt6::UiPlugin Qt6::Widgets)
         target_compile_definitions(lmb_qt_designer_tests PRIVATE LMB_DESIGNER_PLUGIN="$<TARGET_FILE:lmb_qt6_designer>"
-                                                                  LMB_DESIGNER_DIR="$<TARGET_FILE_DIR:lmb_qt6_designer>")
+                                                                  LMB_DESIGNER_DIR="$<TARGET_FILE_DIR:lmb_qt6_designer>"
+                                                                  LMB_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
         add_dependencies(lmb_qt_designer_tests lmb_qt6_designer)
         add_test(NAME lmb_qt_designer_tests COMMAND lmb_qt_designer_tests)
         set_tests_properties(lmb_qt_designer_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LMB_HWDEC=off;LMB_AUDIO=none")
@@ -142,6 +143,13 @@ if(BUILD_SHARED_LIBS AND NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_CXX_FLAGS MATCHE
         # the generated P/Invoke layer of the .NET binding matches c_api.h
         add_test(NAME lmb_dotnet_native_current
                  COMMAND ${LMB_PYTHON} ${PROJECT_SOURCE_DIR}/tools/dotnet/generate_native.py --check)
+        # the designer properties of every adapter (WinForms, WPF, Avalonia, Qt, PySide) match their table
+        add_test(NAME lmb_designer_properties_current
+                 COMMAND ${LMB_PYTHON} ${PROJECT_SOURCE_DIR}/tools/designer/generate_designer_properties.py --check)
+        # the .NET layer style definitions match the core's style schema (read through the Python binding)
+        add_test(NAME lmb_style_definitions_current
+                 COMMAND ${LMB_PYTHON} ${PROJECT_SOURCE_DIR}/tools/designer/generate_style_definitions.py --check)
+        set_tests_properties(lmb_style_definitions_current PROPERTIES ENVIRONMENT "LMB_CORE_LIBRARY=$<TARGET_FILE:lmb_core>")
         # the Python package: type stubs current, and the wheel installs and works (tools/python, adapters/python/lmb_build)
         add_test(NAME lmb_python_stubs_current
                  COMMAND ${LMB_PYTHON} ${PROJECT_SOURCE_DIR}/tools/python/generate_stubs.py --check)
@@ -165,6 +173,13 @@ if(BUILD_SHARED_LIBS AND NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_CXX_FLAGS MATCHE
         # docs/events.md lists every core event and every binding mirrors it
         add_test(NAME lmb_events_list_current
                  COMMAND ${LMB_PYTHON} ${PROJECT_SOURCE_DIR}/tools/events/generate_events.py --check)
+        # binary compatibility within the major version: layouts, virtual tables and exported
+        # symbols against abi/<platform>/ (skips itself without clang)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            add_test(NAME lmb_abi_check
+                     COMMAND ${LMB_PYTHON} ${PROJECT_SOURCE_DIR}/tools/abi/abi_check.py --lib $<TARGET_FILE:lmb_core>
+                             --generated ${PROJECT_BINARY_DIR}/core/generated)
+        endif()
     endif()
     # .NET binding: its own console test runner, when the SDK is there
     find_program(LMB_DOTNET dotnet)
@@ -178,6 +193,13 @@ if(BUILD_SHARED_LIBS AND NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_CXX_FLAGS MATCHE
                  COMMAND ${LMB_DOTNET} run --project ${CMAKE_CURRENT_SOURCE_DIR}/dotnet/LoupeMediaBox.Avalonia.Tests -c Release)
         set_tests_properties(lmb_dotnet_avalonia_tests PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
             "LMB_CORE_LIBRARY=$<TARGET_FILE:lmb_core>;LMB_HWDEC=off;LMB_AUDIO=none;DOTNET_CLI_TELEMETRY_OPTOUT=1;DOTNET_NOLOGO=1")
+        # the WPF and WinForms controls (Windows): two-way data binding
+        if(WIN32)
+            add_test(NAME lmb_dotnet_windows_tests
+                     COMMAND ${LMB_DOTNET} run --project ${CMAKE_CURRENT_SOURCE_DIR}/dotnet/LoupeMediaBox.Windows.Tests -c Release)
+            set_tests_properties(lmb_dotnet_windows_tests PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+                "LMB_CORE_LIBRARY=$<TARGET_FILE:lmb_core>;LMB_HWDEC=off;LMB_AUDIO=none;DOTNET_CLI_TELEMETRY_OPTOUT=1;DOTNET_NOLOGO=1")
+        endif()
         # the Avalonia demo applications (demo/dotnet/<app>/avalonia): their headless self tests
         set(dotnet_arg_mediaplayer ${CMAKE_CURRENT_SOURCE_DIR}/data/video/av_h264_aac.mp4)
         set(dotnet_arg_imageeditor ${CMAKE_CURRENT_BINARY_DIR}/demo_selftest_dotnet)
@@ -186,7 +208,7 @@ if(BUILD_SHARED_LIBS AND NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_CXX_FLAGS MATCHE
             add_test(NAME lmb_demo_dotnet_${app}_avalonia_selftest
                      COMMAND ${LMB_DOTNET} run --project ${PROJECT_SOURCE_DIR}/demo/dotnet/${app}/avalonia -c Release --
                              --selftest ${dotnet_arg_${app}})
-            set_tests_properties(lmb_demo_dotnet_${app}_avalonia_selftest PROPERTIES RUN_SERIAL TRUE TIMEOUT 600 ENVIRONMENT
+            set_tests_properties(lmb_demo_dotnet_${app}_avalonia_selftest PROPERTIES RUN_SERIAL TRUE TIMEOUT 600 SKIP_RETURN_CODE 77 ENVIRONMENT
                 "LMB_CORE_LIBRARY=$<TARGET_FILE:lmb_core>;LMB_HWDEC=off;LMB_AUDIO=none;DOTNET_CLI_TELEMETRY_OPTOUT=1;DOTNET_NOLOGO=1")
         endforeach()
     endif()
@@ -200,6 +222,10 @@ if(BUILD_SHARED_LIBS AND NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_CXX_FLAGS MATCHE
             set_tests_properties(lmb_dotnet_${adapter}_build PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
                 "DOTNET_CLI_TELEMETRY_OPTOUT=1;DOTNET_NOLOGO=1")
         endforeach()
+        add_test(NAME lmb_dotnet_windows_tests_build
+                 COMMAND ${LMB_DOTNET_DESKTOP} build ${CMAKE_CURRENT_SOURCE_DIR}/dotnet/LoupeMediaBox.Windows.Tests -c Release)
+        set_tests_properties(lmb_dotnet_windows_tests_build PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+            "DOTNET_CLI_TELEMETRY_OPTOUT=1;DOTNET_NOLOGO=1")
         # the WPF / WinForms demo applications: built only (they run on Windows, with --selftest there)
         foreach(app mediaplayer imageeditor mask_paint)
             foreach(toolkit wpf winforms)

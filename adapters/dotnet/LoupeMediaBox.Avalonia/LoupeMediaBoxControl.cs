@@ -23,8 +23,27 @@ namespace Lmb.Avalonia;
 
 /// <summary>The LoupeMediaBox as an Avalonia control: Windows and Linux. The core runs
 /// in device pixels (Bounds x RenderScaling). Dock contents are children of this panel.</summary>
-public class LoupeMediaBoxControl : Panel, IDisposable
+public partial class LoupeMediaBoxControl : Panel, IDisposable
 {
+    static LoupeMediaBoxControl()
+    {
+        RegisterDesignerProperties();
+        RegisterContentProperties();
+    }
+    static partial void RegisterDesignerProperties(); // DesignerProperties.g.cs
+    private static global::Avalonia.Media.Color FromLmb(Lmb.Color c) => global::Avalonia.Media.Color.FromArgb(c.A, c.R, c.G, c.B);
+    private static Lmb.Color ToLmb(global::Avalonia.Media.Color c) => new(c.R, c.G, c.B, c.A);
+
+    // two-way binding: a value the box changed itself goes into the property without
+    // replacing a binding (SetCurrentValue) and without being written back to the box
+    private bool syncingFromBox;
+    private readonly PropertyRefresh bindingRefresh;
+    private void SyncFromBox<T>(StyledProperty<T> property, T value)
+    {
+        if (!Equals(GetValue(property), value))
+            SetCurrentValue(property, value);
+    }
+
     private WriteableBitmap? bitmap;
     private readonly DispatcherTimer tickTimer;
     private bool renderQueued;
@@ -59,6 +78,7 @@ public class LoupeMediaBoxControl : Panel, IDisposable
         Background = Brushes.Transparent; // (hit testing over the whole area)
         surface = new FrameSurface(this) { IsHitTestVisible = false };
         Children.Add(surface);
+        InitContent();
         PointerMoved += (_, e) =>
         {
             var (x, y) = Core(e);
@@ -83,6 +103,8 @@ public class LoupeMediaBoxControl : Panel, IDisposable
         Box.FullscreenMenuRequest += (_, _) => ToggleFullscreenMenu();
         Box.DockGeometryChange += (_, _) => InvalidateArrange();
         Box.DockVisibilityChange += (_, _) => InvalidateArrange();
+        bindingRefresh = new PropertyRefresh(Box, a => { Dispatcher.UIThread.Post(a, DispatcherPriority.Background); return true; },
+                                RefreshDesignerProperties);
         imeClient = new ImeClient(this);
         // the input method only while the host's text tool types (Editing.TextInput), its windows at the caret
         AddHandler(TextInputMethodClientRequestedEvent, (_, e) => { if (Box.Editing.TextInput) e.Client = imeClient; });
@@ -126,6 +148,7 @@ public class LoupeMediaBoxControl : Panel, IDisposable
     public void Dispose()
     {
         tickTimer.Stop();
+        bindingRefresh.Stop();
         Box.Dispose();
         bitmap?.Dispose();
         GC.SuppressFinalize(this);

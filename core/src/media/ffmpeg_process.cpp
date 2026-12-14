@@ -16,6 +16,7 @@
 #include <mutex>
 #include <sstream>
 
+#include "c_numbers.h"
 #include "io/file_io.h"
 #include "io/process.h"
 #include "media/audio_output.h"
@@ -67,9 +68,7 @@ const Programs& programs() {
 }
 
 std::string number(double v) {
-    char buf[32];
-    std::snprintf(buf, sizeof buf, "%.6f", v);
-    return buf;
+    return formatFixed(v, 6);
 }
 
 double parseNumber(const std::string& s) {
@@ -77,10 +76,14 @@ double parseNumber(const std::string& s) {
         return 0.0;
     const std::size_t slash = s.find('/');
     if (slash != std::string::npos) { // a rate like 30000/1001
-        const double num = std::strtod(s.substr(0, slash).c_str(), nullptr), den = std::strtod(s.substr(slash + 1).c_str(), nullptr);
+        double num = 0.0, den = 0.0;
+        detail::parseNumber(std::string_view(s).substr(0, slash), num);
+        detail::parseNumber(std::string_view(s).substr(slash + 1), den);
         return den > 0 ? num / den : 0.0;
     }
-    return std::strtod(s.c_str(), nullptr); // ffprobe prints numbers with a '.', independent of the locale
+    double v = 0.0; // ffprobe prints numbers with a '.', whatever this process's locale is
+    detail::parseNumber(s, v);
+    return v;
 }
 
 // ffprobe's description of a file: [STREAM] sections and [FORMAT] as key=value maps.

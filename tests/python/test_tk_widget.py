@@ -69,6 +69,15 @@ class TkWidgetTests(unittest.TestCase):
         self.assertAlmostEqual(self.w.zoom.factor, 1.25)
         self.w._onWheel(Ev(widget=c, x=50, y=50, num=5))
         self.assertAlmostEqual(self.w.zoom.factor, 1.0)
+        # Tk 9.0 sends <MouseWheel> on X11 too (delta 120 per notch, no button number), Tk 8.6 buttons
+        # 4/5: both are bound (a withdrawn window gets no generated events, so the bindings are checked)
+        self.assertIn("<MouseWheel>", c.bind())
+        if c.tk.call("tk", "windowingsystem") == "x11":
+            self.assertIn("<Button-4>", c.bind())
+        self.assertEqual(self.w._onWheel(Ev(widget=c, x=50, y=50, num="??", delta=120)), "break")
+        self.assertAlmostEqual(self.w.zoom.factor, 1.25)
+        self.w._onWheel(Ev(widget=c, x=50, y=50, num="??", delta=-120))
+        self.assertAlmostEqual(self.w.zoom.factor, 1.0)
         x0 = self.w.zoom.offsetX
         self.assertEqual(self.w._onPress(Ev(widget=c, x=10, y=10, num=1)), "break")
         self.w._onMotion(Ev(widget=c, x=30, y=10))

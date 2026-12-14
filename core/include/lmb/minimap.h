@@ -16,7 +16,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; }
+namespace detail { struct BoxImpl; struct BoxMembers; }
 
 enum class MinimapCorner : std::uint8_t { TopLeft, TopRight, BottomLeft, BottomRight };
 
@@ -38,6 +38,7 @@ public:
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit Minimap(detail::BoxImpl& d);
     detail::BoxImpl& d_;
 };

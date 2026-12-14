@@ -12,7 +12,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; }
+namespace detail { struct BoxImpl; struct BoxMembers; }
 
 // What the edit events carry.
 struct EditEvent {
@@ -22,6 +22,7 @@ struct EditEvent {
     MouseButton button = MouseButton::None; // the edit button (None for hover / moves)
     Modifiers modifiers = Modifiers::None;
     bool insideImage = false; // within the document
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 class LMB_API Editing {
@@ -65,6 +66,7 @@ public:
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit Editing(detail::BoxImpl& d);
     detail::BoxImpl& d_;
 };

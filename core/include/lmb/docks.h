@@ -28,7 +28,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; }
+namespace detail { struct BoxImpl; struct BoxMembers; }
 
 enum class DockSide : std::uint8_t { Left, Top, Right, Bottom };
 enum class DockMode : std::uint8_t { AutoReveal, Pinned, Hidden };
@@ -69,7 +69,10 @@ public:
     Docks(const Docks&) = delete;
     Docks& operator=(const Docks&) = delete;
 
-    Dock left, top, right, bottom;
+    Dock& left;
+    Dock& top;
+    Dock& right;
+    Dock& bottom;
     Dock& operator[](DockSide side);
 
     void hideAll();                 // ends show() on every area
@@ -82,8 +85,10 @@ public:
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit Docks(detail::BoxImpl& d);
     detail::BoxImpl& d_;
+    Dock leftStorage_, topStorage_, rightStorage_, bottomStorage_; // behind the references above
 };
 
 } // namespace lmb

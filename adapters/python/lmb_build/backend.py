@@ -80,7 +80,7 @@ def _record_line(name, data):
 
 def package_files():
     for path in sorted(PACKAGE.rglob("*")):
-        if path.is_file() and "__pycache__" not in path.parts and path.suffix in (".py", ".pyi", ".typed"):
+        if path.is_file() and "__pycache__" not in path.parts and path.suffix in (".py", ".pyi", ".typed", ".png"):
             yield path
 
 

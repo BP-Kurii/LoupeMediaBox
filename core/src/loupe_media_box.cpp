@@ -14,6 +14,7 @@
 #include <cmath>
 
 #include "box_impl.h"
+#include "box_members.h"
 #include "layer_style_render.h"
 #include "color/icc.h"
 #include "adjust.h"
@@ -42,72 +43,175 @@ Property<T> repaintProperty(detail::BoxImpl& d, T detail::BoxImpl::*field) {
 }
 } // namespace
 
-LoupeMediaBox::LoupeMediaBox()
-    : d_(std::make_unique<detail::BoxImpl>(*this)),
-      zoom(*d_),
-      layers(*d_, nullptr),
-      controlPanel(*d_),
-      markers(*d_),
-      sync(*d_),
-      minimap(*d_),
-      hotkeys(*d_),
-      docks(*d_),
-      document(*d_),
-      editing(*d_),
-      overlays(*d_),
-      backgroundColor(repaintProperty(*d_, &detail::BoxImpl::backgroundColor)),
-      transparencyBackground(repaintProperty(*d_, &detail::BoxImpl::transparencyBackground)),
-      transparencyColor(repaintProperty(*d_, &detail::BoxImpl::transparencyColor)),
-      checkerColor1(repaintProperty(*d_, &detail::BoxImpl::checkerColor1)),
-      checkerColor2(repaintProperty(*d_, &detail::BoxImpl::checkerColor2)),
-      checkerSize([this]() -> const int& { return d_->checkerSize; },
-                  [this](const int& v) {
+detail::BoxMembers::BoxMembers(detail::BoxImpl& d)
+    : zoom(d),
+      layers(d, nullptr),
+      controlPanel(d),
+      markers(d),
+      sync(d),
+      minimap(d),
+      hotkeys(d),
+      docks(d),
+      document(d),
+      editing(d),
+      overlays(d),
+      backgroundColor(repaintProperty(d, &detail::BoxImpl::backgroundColor)),
+      transparencyBackground(repaintProperty(d, &detail::BoxImpl::transparencyBackground)),
+      transparencyColor(repaintProperty(d, &detail::BoxImpl::transparencyColor)),
+      checkerColor1(repaintProperty(d, &detail::BoxImpl::checkerColor1)),
+      checkerColor2(repaintProperty(d, &detail::BoxImpl::checkerColor2)),
+      checkerSize([&d]() -> const int& { return d.checkerSize; },
+                  [&d](const int& v) {
                       const int c = std::max(1, v);
-                      if (c != d_->checkerSize) {
-                          d_->checkerSize = c;
-                          d_->requestUpdate();
+                      if (c != d.checkerSize) {
+                          d.checkerSize = c;
+                          d.requestUpdate();
                       }
                   }),
-      showMessages(repaintProperty(*d_, &detail::BoxImpl::showMessages)),
-      fullscreen([this]() -> const bool& { return d_->fullscreen; }, [this](const bool& v) { d_->setFullscreen(v); }),
-      allowFullscreen([this]() -> const bool& { return d_->allowFullscreen; },
-                      [this](const bool& v) {
-                          if (v == d_->allowFullscreen)
+      showMessages(repaintProperty(d, &detail::BoxImpl::showMessages)),
+      fullscreen([&d]() -> const bool& { return d.fullscreen; }, [&d](const bool& v) { d.setFullscreen(v); }),
+      allowFullscreen([&d]() -> const bool& { return d.allowFullscreen; },
+                      [&d](const bool& v) {
+                          if (v == d.allowFullscreen)
                               return;
-                          d_->allowFullscreen = v;
-                          d_->panelSettingsChanged();
+                          d.allowFullscreen = v;
+                          d.panelSettingsChanged();
                       }),
-      fullscreenScreen([this]() -> const int& { return d_->fullscreenScreen; },
-                       [this](const int& v) {
+      fullscreenScreen([&d]() -> const int& { return d.fullscreenScreen; },
+                       [this, &d](const int& v) {
                            const int s = v < 0 ? -1 : v;
-                           if (s == d_->fullscreenScreen)
+                           if (s == d.fullscreenScreen)
                                return;
-                           d_->fullscreenScreen = s;
+                           d.fullscreenScreen = s;
                            onFullscreenScreenChange.notify(s);
                        }),
-      hardwareDecoding([this]() -> const HardwareDecoding& { return d_->hardwareDecoding; },
-                       [this](const HardwareDecoding& v) { d_->setHardwareDecoding(v); }),
-      doubleClickAction([this]() -> const DoubleClickAction& { return d_->doubleClickAction; },
-                        [this](const DoubleClickAction& v) {
+      hardwareDecoding([&d]() -> const HardwareDecoding& { return d.hardwareDecoding; },
+                       [&d](const HardwareDecoding& v) { d.setHardwareDecoding(v); }),
+      doubleClickAction([&d]() -> const DoubleClickAction& { return d.doubleClickAction; },
+                        [&d](const DoubleClickAction& v) {
                             if (static_cast<int>(v) <= static_cast<int>(DoubleClickAction::Fullscreen))
-                                d_->doubleClickAction = v;
+                                d.doubleClickAction = v;
                         }),
-      fullscreenHideCursor([this]() -> const bool& { return d_->fullscreenHideCursor; },
-                           [this](const bool& v) {
-                               d_->fullscreenHideCursor = v;
-                               d_->updateCursorHiding();
+      fullscreenHideCursor([&d]() -> const bool& { return d.fullscreenHideCursor; },
+                           [&d](const bool& v) {
+                               d.fullscreenHideCursor = v;
+                               d.updateCursorHiding();
                            }),
-      fullscreenMenuOnAlt([this]() -> const bool& { return d_->fullscreenMenuOnAlt; }, [this](const bool& v) { d_->fullscreenMenuOnAlt = v; }),
-      partialRendering([this]() -> const bool& { return d_->partialRendering; },
-                       [this](const bool& v) {
-                           if (d_->partialRendering == v)
+      fullscreenMenuOnAlt([&d]() -> const bool& { return d.fullscreenMenuOnAlt; }, [&d](const bool& v) { d.fullscreenMenuOnAlt = v; }),
+      partialRendering([&d]() -> const bool& { return d.partialRendering; },
+                       [&d](const bool& v) {
+                           if (d.partialRendering == v)
                                return;
-                           d_->partialRendering = v;
-                           d_->lastFrame.image = Image(); // (the kept frame goes: memory; the statistics stay)
-                           d_->lastFrame.key = 0;
-                           d_->lastFrame.versions.clear();
-                           d_->dirtyNotes.clear();
-                       }) {
+                           d.partialRendering = v;
+                           d.lastFrame.image = Image(); // (the kept frame goes: memory; the statistics stay)
+                           d.lastFrame.key = 0;
+                           d.lastFrame.versions.clear();
+                           d.dirtyNotes.clear();
+                       }) {}
+
+LoupeMediaBox::LoupeMediaBox()
+    : d_(std::make_unique<detail::BoxImpl>(*this)),
+      m_(std::make_unique<detail::BoxMembers>(*d_)),
+      zoom(m_->zoom),
+      layers(m_->layers),
+      controlPanel(m_->controlPanel),
+      markers(m_->markers),
+      sync(m_->sync),
+      minimap(m_->minimap),
+      hotkeys(m_->hotkeys),
+      docks(m_->docks),
+      document(m_->document),
+      editing(m_->editing),
+      overlays(m_->overlays),
+      backgroundColor(m_->backgroundColor),
+      transparencyBackground(m_->transparencyBackground),
+      transparencyColor(m_->transparencyColor),
+      checkerColor1(m_->checkerColor1),
+      checkerColor2(m_->checkerColor2),
+      checkerSize(m_->checkerSize),
+      showMessages(m_->showMessages),
+      fullscreen(m_->fullscreen),
+      allowFullscreen(m_->allowFullscreen),
+      fullscreenScreen(m_->fullscreenScreen),
+      hardwareDecoding(m_->hardwareDecoding),
+      doubleClickAction(m_->doubleClickAction),
+      fullscreenHideCursor(m_->fullscreenHideCursor),
+      fullscreenMenuOnAlt(m_->fullscreenMenuOnAlt),
+      partialRendering(m_->partialRendering),
+      onUpdateRequest(m_->onUpdateRequest),
+      onZoomChange(m_->onZoomChange),
+      onPan(m_->onPan),
+      onCursorChange(m_->onCursorChange),
+      onMouseMove(m_->onMouseMove),
+      onLayerAdd(m_->onLayerAdd),
+      onLayerRemove(m_->onLayerRemove),
+      onLayerReorder(m_->onLayerReorder),
+      onLayerVisibilityChange(m_->onLayerVisibilityChange),
+      onLayerStyleChange(m_->onLayerStyleChange),
+      onLayerAdjustmentChange(m_->onLayerAdjustmentChange),
+      onLayerTransformChange(m_->onLayerTransformChange),
+      onLayerPixelsChange(m_->onLayerPixelsChange),
+      onEditPress(m_->onEditPress),
+      onEditMove(m_->onEditMove),
+      onEditRelease(m_->onEditRelease),
+      onEditHover(m_->onEditHover),
+      onEditLeave(m_->onEditLeave),
+      onDoubleClick(m_->onDoubleClick),
+      onEditKey(m_->onEditKey),
+      onEditText(m_->onEditText),
+      onDrawOverlay(m_->onDrawOverlay),
+      onLayerRotationChange(m_->onLayerRotationChange),
+      onMediaLoaded(m_->onMediaLoaded),
+      onMediaError(m_->onMediaError),
+      onBeforeZoomChange(m_->onBeforeZoomChange),
+      onBeforePan(m_->onBeforePan),
+      onBeforeLayerRemove(m_->onBeforeLayerRemove),
+      onBeforeLayerReorder(m_->onBeforeLayerReorder),
+      onBeforeLayerVisibilityChange(m_->onBeforeLayerVisibilityChange),
+      onBeforeMediaLoad(m_->onBeforeMediaLoad),
+      onPlay(m_->onPlay),
+      onPause(m_->onPause),
+      onTimeSkip(m_->onTimeSkip),
+      onFrameSkip(m_->onFrameSkip),
+      onTimeUpdate(m_->onTimeUpdate),
+      onMediaEnd(m_->onMediaEnd),
+      onRepeat(m_->onRepeat),
+      onDurationChange(m_->onDurationChange),
+      onVolumeChange(m_->onVolumeChange),
+      onMuteChange(m_->onMuteChange),
+      onSpeedChange(m_->onSpeedChange),
+      onRepeatChange(m_->onRepeatChange),
+      onTimeRangeEnter(m_->onTimeRangeEnter),
+      onTimeRangeLeave(m_->onTimeRangeLeave),
+      onTimeRangesChange(m_->onTimeRangesChange),
+      onTimeRangeSelect(m_->onTimeRangeSelect),
+      onTickRequest(m_->onTickRequest),
+      onBeforePlay(m_->onBeforePlay),
+      onBeforePause(m_->onBeforePause),
+      onBeforeTimeSkip(m_->onBeforeTimeSkip),
+      onBeforeFrameSkip(m_->onBeforeFrameSkip),
+      onFullscreenChange(m_->onFullscreenChange),
+      onFullscreenMenuRequest(m_->onFullscreenMenuRequest),
+      onBeforeFullscreenChange(m_->onBeforeFullscreenChange),
+      onFullscreenScreenChange(m_->onFullscreenScreenChange),
+      onControlPanelVisibilityChange(m_->onControlPanelVisibilityChange),
+      onMinimapVisibilityChange(m_->onMinimapVisibilityChange),
+      onHotkey(m_->onHotkey),
+      onDockGeometryChange(m_->onDockGeometryChange),
+      onDockVisibilityChange(m_->onDockVisibilityChange),
+      onBeforeDockShow(m_->onBeforeDockShow),
+      onStillEnhanced(m_->onStillEnhanced),
+      onBeforeStillEnhance(m_->onBeforeStillEnhance),
+      onStillEnhance(m_->onStillEnhance),
+      onDocumentSizeChange(m_->onDocumentSizeChange),
+      onStillEnhancingChange(m_->onStillEnhancingChange),
+      onBeforeHotkey(m_->onBeforeHotkey),
+      onMarkerAdd(m_->onMarkerAdd),
+      onMarkerRemove(m_->onMarkerRemove),
+      onMarkerMove(m_->onMarkerMove),
+      onBeforeMarkerAdd(m_->onBeforeMarkerAdd),
+      onBeforeMarkerRemove(m_->onBeforeMarkerRemove),
+      onBeforeMarkerMove(m_->onBeforeMarkerMove) {
     // the built-in panel follows everything it displays
     detail::BoxImpl* d = d_.get();
     auto refresh = [d] { d->panelRefresh(); };
@@ -141,6 +245,11 @@ double LoupeMediaBox::devicePixelRatio() const { return d_->devicePixelRatio; }
 
 LoupeMediaBox::~LoupeMediaBox() = default;
 
+// The box's size is part of every host program built against it: 166 pointer-sized slots for
+// all of 1.x (d_, m_, the member references and reserved_). A new member takes one slot from
+// reserved_.
+static_assert(sizeof(LoupeMediaBox) == 166 * sizeof(void*), "LoupeMediaBox must keep its size: take the new reference's slot from reserved_");
+
 void LoupeMediaBox::setViewportSize(Size size) { d_->setViewportSize(size); }
 Size LoupeMediaBox::viewportSize() const { return d_->viewport; }
 Size LoupeMediaBox::contentSize() const { return d_->contentSize(); }
@@ -162,7 +271,7 @@ void collectMessages(const Layers& layers, std::vector<StatusMessage>& out) {
         const std::string& err = l.errorMessage();
         // Hosts often name a layer after its file; the error already contains the path then.
         const bool redundant = name.empty() || name == l.source();
-        out.push_back({redundant ? err : name + ": " + err, &l});
+        out.push_back({.text = redundant ? err : name + ": " + err, .layer = &l});
     }
 }
 } // namespace

@@ -34,6 +34,7 @@ struct MouseEvent {
     PointF position;                       // widget coordinates (logical pixels)
     MouseButton button = MouseButton::None; // the button that changed (None for moves)
     Modifiers modifiers = Modifiers::None;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 struct WheelEvent {
@@ -42,6 +43,7 @@ struct WheelEvent {
     // Qt: angleDelta().y() / 120.0, Win32: GET_WHEEL_DELTA_WPARAM / 120.0.
     double delta = 0.0;
     Modifiers modifiers = Modifiers::None;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // Keys, toolkit-neutral. The values are stable (the C API uses them). Shift+Tab
@@ -67,6 +69,7 @@ struct KeyEvent {
     Key key = Key::Unknown;
     Modifiers modifiers = Modifiers::None;
     bool autoRepeat = false;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // How the widget got the keyboard focus.
@@ -82,6 +85,7 @@ struct PointerInfo {
     PointF imagePosition;   // in image (content) pixels
     bool insideImage = false;
     Modifiers modifiers = Modifiers::None;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 } // namespace lmb

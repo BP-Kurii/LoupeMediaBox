@@ -312,3 +312,77 @@ TEST_CASE("lmb: not a .lmb, a broken or a newer one fail with a message and leav
     CHECK(box.document.size() == (Size{8, 6}));
     CHECK(box.layers.count() == 1u && box.layers[0].isGroup());
 }
+
+TEST_CASE("lmb: a description builds layers from their sources; only the parts it has change") {
+    const fs::path dir = tempDir("description");
+    fs::create_directories(dir / "images");
+    fs::copy_file(kData + "/png/rgba8.png", dir / "images" / "photo.png");
+    Image ref;
+    REQUIRE(!(ref = Image::load(str(dir / "images" / "photo.png"))).isNull());
+
+    LoupeMediaBox box;
+    box.setViewportSize({200, 150});
+    box.backgroundColor = Color::fromRgb(9, 8, 7);
+    box.markers.enabled = true;
+    box.markers.add(1, 1);
+    const std::string json = R"({
+        "document": {"width": 64, "height": 48, "name": "Card"},
+        "layers": [
+            {"source": "images/photo.png", "name": "photo"},
+            {"kind": "group", "name": "fx", "opacity": 0.5, "children": [
+                {"source": "images/photo.png", "blendMode": "Screen", "visible": false, "tags": ["a"],
+                 "style": {"dropShadow": {"enabled": true, "distance": 6, "contour": "Gaussian"},
+                           "gradientOverlay": {"enabled": true, "fill": {"gradient": "Spectrum"}}}},
+                {"source": "images/missing.png", "name": "gone"}]}],
+        "markers": {"numbered": false}
+    })";
+    std::string error;
+    std::vector<std::string> warnings;
+    REQUIRE(box.document.loadDescription(json, str(dir), &error, &warnings));
+    CHECK(box.document.size() == (Size{64, 48}));
+    CHECK(box.document.name.get() == "Card");
+    REQUIRE(box.layers.count() == 2u);
+    CHECK(box.layers[0].name.get() == "photo");
+    CHECK(sameImage(box.layers[0].image(), ref));
+    const Layer& g = box.layers[1];
+    REQUIRE(g.isGroup());
+    CHECK_EQ(g.opacity.get(), 0.5);
+    REQUIRE(g.children().count() == 2u);
+    const Layer& s = g.children()[0];
+    CHECK(s.blendMode == BlendMode::Screen);
+    CHECK(!s.visible.get());
+    CHECK(s.hasTag("a"));
+    CHECK(s.style().dropShadow.enabled);
+    CHECK_EQ(s.style().dropShadow.distance, 6.0);
+    CHECK(s.style().dropShadow.contour == contourPresets()[4].second); // "Gaussian"
+    CHECK(s.style().gradientOverlay.fill.gradient == gradientPresets()[4].second); // "Spectrum"
+    CHECK(g.children()[1].image().isNull());
+    REQUIRE(warnings.size() == 1u);
+    CHECK(warnings[0].find("missing.png") != std::string::npos);
+    // the parts it doesn't have stay as they were
+    CHECK(box.backgroundColor.get() == Color::fromRgb(9, 8, 7));
+    CHECK(box.markers.enabled.get());
+    CHECK(!box.markers.numbered.get());
+    CHECK_EQ(box.markers.count(), 1u);
+
+    // the box as a description and back: the same picture, the sources relative
+    const std::string described = box.document.description(str(dir));
+    detail::Json m;
+    REQUIRE(detail::Json::parse(described, m, error));
+    CHECK(m["layers"][0]["source"]["relative"].toString() == fs::path("images/photo.png").string());
+    CHECK(!m.has("view"));
+    CHECK(!m["layers"][0].has("image"));
+    LoupeMediaBox other;
+    other.setViewportSize({200, 150});
+    REQUIRE(other.document.loadDescription(described, str(dir), &error, &warnings));
+    CHECK(sameImage(other.composite(), box.composite()));
+
+    // a description from elsewhere never reaches a network path; broken JSON fails and changes nothing
+    REQUIRE(box.document.loadDescription(R"({"layers": [{"source": "//server/share/a.png"}]})", str(dir), &error, &warnings));
+    REQUIRE(box.layers.count() == 1u);
+    CHECK(box.layers[0].image().isNull());
+    CHECK(!box.document.loadDescription("[1, 2", str(dir), &error));
+    CHECK(!error.empty());
+    CHECK(!box.document.loadDescription(R"({"format": "Other"})", str(dir), &error));
+    CHECK_EQ(box.layers.count(), 1u);
+}

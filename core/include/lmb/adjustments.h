@@ -18,6 +18,7 @@
 
 #include "lmb/export.h"
 #include "lmb/property.h"
+#include "lmb/types.h"
 
 namespace lmb {
 
@@ -65,6 +66,7 @@ struct AdjustmentSettings {
     // deblurring and block repair belong to the enhanced still and don't count here).
     bool isIdentity() const;
     bool isTemporal() const { return denoiseLumaTemporal > 0 || denoiseChromaTemporal > 0 || antiFlicker > 0; }
+    Reserved<128> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 class LMB_API Adjustments {

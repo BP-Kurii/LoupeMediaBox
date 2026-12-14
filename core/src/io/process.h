@@ -23,8 +23,14 @@ bool runProcess(const std::vector<std::string>& argv, int timeoutMs, std::string
 std::string temporaryPath(const std::string& suffix);
 
 // A unique path in the temporary directory whose file (if any) is removed with this object.
+// A new empty file with a random name in the temporary directory (see TemporaryFile).
+std::string createTemporaryFile(const std::string& suffix);
+
+// The file is created at once, exclusively and readable by its owner only (an existing file
+// or link of that name is never reused), so nobody else can read or swap the data written to
+// it; deleted by the destructor.
 struct TemporaryFile {
-    explicit TemporaryFile(const std::string& suffix) : path(temporaryPath(suffix)) {}
+    explicit TemporaryFile(const std::string& suffix) : path(createTemporaryFile(suffix)) {}
     ~TemporaryFile();
     TemporaryFile(const TemporaryFile&) = delete;
     TemporaryFile& operator=(const TemporaryFile&) = delete;

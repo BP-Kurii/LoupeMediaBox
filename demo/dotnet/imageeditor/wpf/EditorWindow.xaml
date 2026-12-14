@@ -1,0 +1,155 @@
+<Window x:Class="Lmb.Demo.ImageEditor.EditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lmb="clr-namespace:Lmb.Wpf;assembly=LoupeMediaBox.Wpf"
+        Title="LoupeMediaBox Image Editor" Width="1300" Height="820">
+    <Window.Resources>
+        <Style x:Key="LayerButton" TargetType="Button">
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="Padding" Value="4,1,4,1" />
+        </Style>
+        <Style x:Key="RowLabel" TargetType="TextBlock">
+            <Setter Property="Width" Value="70" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Row" TargetType="StackPanel">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Margin" Value="0,2,0,2" />
+        </Style>
+    </Window.Resources>
+    <DockPanel x:Name="root">
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_File">
+                <MenuItem Header="_New (1920 x 1080)" InputGestureText="Ctrl+N" Click="New_Click" />
+                <MenuItem Header="_Open image…" InputGestureText="Ctrl+O" Click="OpenImage_Click" />
+                <MenuItem Header="Open ._lmb…" Click="OpenLmb_Click" />
+                <MenuItem Header="_Save .lmb…" InputGestureText="Ctrl+S" Click="SaveLmb_Click" />
+                <Separator />
+                <MenuItem Header="Import as layer…" InputGestureText="Ctrl+I" Click="OpenLayer_Click" />
+                <MenuItem Header="_Export picture…" InputGestureText="Ctrl+E" Click="Export_Click" />
+                <MenuItem Header="Export _layer…" Click="ExportLayer_Click" />
+                <Separator />
+                <MenuItem Header="_Quit" Click="Quit_Click" />
+            </MenuItem>
+            <MenuItem x:Name="editMenu" Header="_Edit">
+                <MenuItem Header="_Undo" InputGestureText="Ctrl+Z" Click="Undo_Click" />
+            </MenuItem>
+            <MenuItem x:Name="selectMenu" Header="_Select" />
+            <MenuItem x:Name="textMenu" Header="_Text" />
+            <MenuItem Header="_Document">
+                <MenuItem Header="Grow by 100 px" Click="Grow_Click" />
+                <MenuItem Header="Turn 90° clockwise" Click="TurnRight_Click" />
+                <MenuItem Header="Turn 90° counter-clockwise" Click="TurnLeft_Click" />
+                <MenuItem Header="Automatic size" Click="AutomaticSize_Click" />
+            </MenuItem>
+            <MenuItem x:Name="viewMenu" Header="_View">
+                <MenuItem Header="Fit" InputGestureText="Ctrl+0" Click="Fit_Click" />
+                <MenuItem Header="100 %" InputGestureText="Ctrl+1" Click="Original_Click" />
+                <MenuItem x:Name="pixelGridItem" Header="Pixel grid (from 800 %)" IsCheckable="True" IsChecked="True" Click="PixelGrid_Click" />
+                <MenuItem x:Name="minimapItem" Header="Minimap" IsCheckable="True" Click="Minimap_Click" />
+                <MenuItem x:Name="nearestItem" Header="Pixel-exact zoom (nearest)" IsCheckable="True" Click="Nearest_Click" />
+                <MenuItem Header="Hide / show the panels (Tab)" Click="TogglePanels_Click" />
+            </MenuItem>
+        </Menu>
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="status" Margin="6,2,6,2" />
+        </StatusBar>
+        <!-- the tool panel: moved into the box's left dock area at run time -->
+        <StackPanel x:Name="toolPanel" DockPanel.Dock="Left" Width="150" Margin="6" Background="{x:Static SystemColors.ControlBrush}">
+                <RadioButton x:Name="handRadio" Content="Hand (pan)" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="moveRadio" Content="Move layer" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="brushRadio" Content="Brush" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="eraserRadio" Content="Eraser" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="maskHideRadio" Content="Mask: hide" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="maskRevealRadio" Content="Mask: reveal" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="selectRectRadio" Content="Select: rectangle" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="selectEllipseRadio" Content="Select: ellipse" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="selectLassoRadio" Content="Select: lasso" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="selectWandRadio" Content="Select: magic wand" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+                <RadioButton x:Name="textRadio" Content="Text" GroupName="tool" Margin="0,2,0,2" Checked="ToolRadio_Checked" />
+            <TextBlock Text="Size" />
+            <Slider x:Name="sizeSlider" Minimum="0" Maximum="200" Value="8" ValueChanged="Size_ValueChanged" />
+            <TextBlock Text="Strength" />
+            <Slider x:Name="strengthSlider" Minimum="1" Maximum="100" Value="100" ValueChanged="Strength_ValueChanged" />
+            <TextBlock Text="Color" />
+            <WrapPanel>
+                    <Button Width="22" Height="22" Margin="1" Background="#DC2828" Tag="220,40,40" Click="Swatch_Click" />
+                    <Button Width="22" Height="22" Margin="1" Background="#28A03C" Tag="40,160,60" Click="Swatch_Click" />
+                    <Button Width="22" Height="22" Margin="1" Background="#2850DC" Tag="40,80,220" Click="Swatch_Click" />
+                    <Button Width="22" Height="22" Margin="1" Background="#000000" Tag="0,0,0" Click="Swatch_Click" />
+                    <Button Width="22" Height="22" Margin="1" Background="#FFFFFF" Tag="255,255,255" Click="Swatch_Click" />
+                    <Button Width="22" Height="22" Margin="1" Background="#FAC800" Tag="250,200,0" Click="Swatch_Click" />
+            </WrapPanel>
+        </StackPanel>
+        <!-- the layers panel: moved into the box's right dock area at run time -->
+        <DockPanel x:Name="layersPanel" DockPanel.Dock="Right" Width="360" Margin="6" Background="{x:Static SystemColors.ControlBrush}">
+            <StackPanel x:Name="props" DockPanel.Dock="Bottom">
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Text="Name" Style="{StaticResource RowLabel}" />
+                    <TextBox x:Name="nameBox" Width="220" LostFocus="NameBox_LostFocus" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Text="Opacity" Style="{StaticResource RowLabel}" />
+                    <Slider x:Name="opacitySlider" Minimum="0" Maximum="100" Width="220" ValueChanged="Opacity_ValueChanged" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Text="Blend" Style="{StaticResource RowLabel}" />
+                    <ComboBox x:Name="blendCombo" Width="220" SelectionChanged="Blend_SelectionChanged" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Text="Scope" Style="{StaticResource RowLabel}" />
+                    <ComboBox x:Name="scopeCombo" Width="220" SelectionChanged="Scope_SelectionChanged">
+                        <ComboBoxItem Content="Global" />
+                        <ComboBoxItem Content="Within group" />
+                        <ComboBoxItem Content="Layer below only" />
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Text="Mask" Style="{StaticResource RowLabel}" />
+                    <Button Content="Add mask" Margin="0,0,4,0" Click="AddMask_Click" />
+                    <Button Content="Remove" Margin="0,0,4,0" Click="RemoveMask_Click" />
+                    <CheckBox x:Name="maskOnCheck" Content="on" VerticalAlignment="Center" Click="MaskOn_Click" />
+                    <CheckBox x:Name="maskInvertedCheck" Content="inverted" VerticalAlignment="Center" Click="MaskInverted_Click" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Text="Position" Style="{StaticResource RowLabel}" />
+                    <TextBox x:Name="xEdit" Width="70" KeyDown="TransformEdit_KeyDown" />
+                    <TextBox x:Name="yEdit" Width="70" KeyDown="TransformEdit_KeyDown" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Text="Scale %" Style="{StaticResource RowLabel}" />
+                    <TextBox x:Name="scaleEdit" Width="70" KeyDown="TransformEdit_KeyDown" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Text="Angle °" Style="{StaticResource RowLabel}" />
+                    <TextBox x:Name="angleEdit" Width="70" KeyDown="TransformEdit_KeyDown" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Style="{StaticResource RowLabel}" />
+                    <CheckBox x:Name="flipHCheck" Content="mirror ↔" Click="Transform_Click" />
+                    <CheckBox x:Name="flipVCheck" Content="mirror ↕" Click="Transform_Click" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <TextBlock Style="{StaticResource RowLabel}" />
+                    <Button Content="Apply" Margin="0,0,4,0" Click="Transform_Click" />
+                    <Button Content="Reset transform" Margin="0,0,4,0" Click="ResetTransform_Click" />
+                    <Button Content="Effects…" Click="Effects_Click" />
+                    <Button Content="Layer Style…" Margin="4,0,0,0" Click="LayerStyle_Click" />
+                </StackPanel>
+            </StackPanel>
+            <WrapPanel DockPanel.Dock="Bottom">
+                <Button Content="+" Style="{StaticResource LayerButton}" Click="AddLayer_Click" />
+                <Button Content="G" Style="{StaticResource LayerButton}" Click="AddGroup_Click" />
+                <Button Content="Open" Style="{StaticResource LayerButton}" Click="OpenLayer_Click" />
+                <Button Content="↑" Style="{StaticResource LayerButton}" Click="Up_Click" />
+                <Button Content="↓" Style="{StaticResource LayerButton}" Click="Down_Click" />
+                <Button Content="→G" Style="{StaticResource LayerButton}" Click="IntoGroup_Click" />
+                <Button Content="G←" Style="{StaticResource LayerButton}" Click="OutOfGroup_Click" />
+                <Button Content="✕" Style="{StaticResource LayerButton}" Click="RemoveLayer_Click" />
+                <Button Content="Visible" Style="{StaticResource LayerButton}" Click="Visible_Click" />
+            </WrapPanel>
+            <ListBox x:Name="layerList" SelectionChanged="LayerList_SelectionChanged" />
+        </DockPanel>
+        <lmb:LoupeMediaBoxControl x:Name="View" x:FieldModifier="public" PixelGrid="True" />
+    </DockPanel>
+</Window>

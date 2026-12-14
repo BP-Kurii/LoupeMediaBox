@@ -118,6 +118,41 @@ lmb::MouseButton buttonOf(UINT msg, WPARAM wp) {
 
 } // namespace
 
+struct LoupeMediaBoxControl::Private {
+    HWND hwnd_ = nullptr;
+    HBITMAP dib_ = nullptr;
+    void* bits_ = nullptr;
+    int dibW_ = 0;
+    int dibH_ = 0;
+    bool trackingLeave_ = false;
+    RECT imeCursor_{}; // the caret given to the IME last
+    int buttonsDown_ = 0;
+    struct Fullscreen {
+        bool active = false;
+        HWND parent = nullptr;
+        LONG_PTR style = 0, exStyle = 0, id = 0;
+        RECT rect{}; // in the parent's client coordinates
+    } fs_;
+    struct DockSlot {
+        HWND hwnd = nullptr;
+        HWND oldParent = nullptr;
+        LONG_PTR oldStyle = 0;
+        bool hover = false;
+    } docks_[4];
+    int focusDock_ = -1;
+    wchar_t highSurrogate_ = 0; // WM_CHAR: the first half of a character beyond the BMP
+    bool polling_ = false;
+    std::vector<lmb::ScopedConnection> connections_;
+};
+
+HWND LoupeMediaBoxControl::hwnd() const { return p_->hwnd_; }
+HWND LoupeMediaBoxControl::dockWindow(lmb::DockSide side) const { return p_->docks_[static_cast<int>(side)].hwnd; }
+
+// Part of every program built against the control: 23 pointer-sized slots (core_, the
+// references, p_, reserved_) for all of 1.x.
+static_assert(sizeof(LoupeMediaBoxControl) == 23 * sizeof(void*),
+              "LoupeMediaBoxControl must keep its size: take a new reference's slot from reserved_");
+
 LoupeMediaBoxControl::LoupeMediaBoxControl(HWND parent, int x, int y, int width, int height, int id, DWORD style)
     : core_(std::make_unique<lmb::LoupeMediaBox>()),
       zoom(core_->zoom),
@@ -129,49 +164,52 @@ LoupeMediaBoxControl::LoupeMediaBoxControl(HWND parent, int x, int y, int width,
       hotkeys(core_->hotkeys),
       docks(core_->docks),
       document(core_->document),
+      editing(core_->editing),
+      overlays(core_->overlays),
       backgroundColor(core_->backgroundColor),
-      transparencyBackground(core_->transparencyBackground) {
+      transparencyBackground(core_->transparencyBackground),
+      p_(std::make_unique<Private>()) {
     registerClassOnce();
     style |= WS_CLIPCHILDREN; // the view isn't painted over the dock windows
-    hwnd_ = CreateWindowExW(0, className(), L"", style, x, y, width, height, parent,
+    p_->hwnd_ = CreateWindowExW(0, className(), L"", style, x, y, width, height, parent,
                             reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), GetModuleHandleW(nullptr), nullptr);
-    if (hwnd_) {
-        SetWindowLongPtrW(hwnd_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
-        SetWindowLongPtrW(hwnd_, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&LoupeMediaBoxControl::wndProc));
+    if (p_->hwnd_) {
+        SetWindowLongPtrW(p_->hwnd_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+        SetWindowLongPtrW(p_->hwnd_, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&LoupeMediaBoxControl::wndProc));
         syncViewport();
     }
 
     lmb::LoupeMediaBox& b = *core_;
-    connections_.emplace_back(b.onUpdateRequest.connect([this] {
-        if (hwnd_)
-            InvalidateRect(hwnd_, nullptr, FALSE);
+    p_->connections_.emplace_back(b.onUpdateRequest.connect([this] {
+        if (p_->hwnd_)
+            InvalidateRect(p_->hwnd_, nullptr, FALSE);
     }));
-    connections_.emplace_back(b.onCursorChange.connect([this](lmb::CursorShape) { applyCursor(); }));
-    connections_.emplace_back(b.onFullscreenChange.connect([this](bool on) { applyFullscreen(on); }));
-    connections_.emplace_back(b.onFullscreenMenuRequest.connect([this] { showHostMenu(); }));
-    connections_.emplace_back(b.onFullscreenScreenChange.connect([this](int) {
-        if (!hwnd_ || !fs_.active)
+    p_->connections_.emplace_back(b.onCursorChange.connect([this](lmb::CursorShape) { applyCursor(); }));
+    p_->connections_.emplace_back(b.onFullscreenChange.connect([this](bool on) { applyFullscreen(on); }));
+    p_->connections_.emplace_back(b.onFullscreenMenuRequest.connect([this] { showHostMenu(); }));
+    p_->connections_.emplace_back(b.onFullscreenScreenChange.connect([this](int) {
+        if (!p_->hwnd_ || !p_->fs_.active)
             return;
         const RECT r = fullscreenRect(); // already fullscreen: over to the new monitor
-        SetWindowPos(hwnd_, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_SHOWWINDOW);
+        SetWindowPos(p_->hwnd_, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_SHOWWINDOW);
         syncViewport();
     }));
-    connections_.emplace_back(b.onDockGeometryChange.connect([this](lmb::DockSide s) { placeDock(s); }));
+    p_->connections_.emplace_back(b.onDockGeometryChange.connect([this](lmb::DockSide s) { placeDock(s); }));
     // playback: a window timer calls tick() while the core needs it
-    connections_.emplace_back(b.onTickRequest.connect([this] {
-        if (hwnd_)
-            SetTimer(hwnd_, kTickTimer, 10, nullptr);
+    p_->connections_.emplace_back(b.onTickRequest.connect([this] {
+        if (p_->hwnd_)
+            SetTimer(p_->hwnd_, kTickTimer, 10, nullptr);
     }));
 }
 
 LoupeMediaBoxControl::~LoupeMediaBoxControl() {
-    connections_.clear();
-    if (hwnd_) {
-        SetWindowLongPtrW(hwnd_, GWLP_USERDATA, 0);
-        DestroyWindow(hwnd_);
+    p_->connections_.clear();
+    if (p_->hwnd_) {
+        SetWindowLongPtrW(p_->hwnd_, GWLP_USERDATA, 0);
+        DestroyWindow(p_->hwnd_);
     }
-    if (dib_)
-        DeleteObject(dib_);
+    if (p_->dib_)
+        DeleteObject(p_->dib_);
 }
 
 std::string LoupeMediaBoxControl::toUtf8(const std::wstring& s) {
@@ -202,14 +240,14 @@ void LoupeMediaBoxControl::setCursorPosForTests(const POINT* pos) {
 
 void LoupeMediaBoxControl::setDockWindow(lmb::DockSide side, HWND window) {
     const int i = static_cast<int>(side);
-    DockSlot& slot = docks_[i];
-    if (slot.hwnd == window || !hwnd_)
+    Private::DockSlot& slot = p_->docks_[i];
+    if (slot.hwnd == window || !p_->hwnd_)
         return;
     if (slot.hwnd && IsWindow(slot.hwnd)) { // the old one: hidden, back where it came from
         HWND old = slot.hwnd;
-        if (focusDock_ == i) {
+        if (p_->focusDock_ == i) {
             core_->processDockFocus(side, false);
-            focusDock_ = -1;
+            p_->focusDock_ = -1;
         }
         if (slot.hover)
             core_->processDockHover(side, false);
@@ -217,7 +255,7 @@ void LoupeMediaBoxControl::setDockWindow(lmb::DockSide side, HWND window) {
         SetParent(old, slot.oldParent);
         SetWindowLongPtrW(old, GWL_STYLE, slot.oldStyle & ~static_cast<LONG_PTR>(WS_VISIBLE));
     }
-    slot = DockSlot{};
+    slot = Private::DockSlot{};
     lmb::Dock& d = core_->docks[side];
     if (!window || !IsWindow(window)) {
         d.enabled = false;
@@ -232,7 +270,7 @@ void LoupeMediaBoxControl::setDockWindow(lmb::DockSide side, HWND window) {
     // a child of the control (style first, then the parent: a popup can't become one otherwise)
     SetWindowLongPtrW(window, GWL_STYLE,
                       (slot.oldStyle & ~static_cast<LONG_PTR>(WS_POPUP | WS_CAPTION | WS_THICKFRAME | WS_VISIBLE)) | WS_CHILD | WS_CLIPSIBLINGS);
-    SetParent(window, hwnd_);
+    SetParent(window, p_->hwnd_);
     SetWindowPos(window, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     const bool horizontal = side == lmb::DockSide::Left || side == lmb::DockSide::Right;
     const LONG extent = horizontal ? wr.right - wr.left : wr.bottom - wr.top; // physical pixels
@@ -248,11 +286,11 @@ void LoupeMediaBoxControl::setCustomControlPanel(HWND panel) {
 }
 
 void LoupeMediaBoxControl::placeDock(lmb::DockSide side) {
-    DockSlot& slot = docks_[static_cast<int>(side)];
-    if (!slot.hwnd || !hwnd_)
+    Private::DockSlot& slot = p_->docks_[static_cast<int>(side)];
+    if (!slot.hwnd || !p_->hwnd_)
         return;
     if (!IsWindow(slot.hwnd)) { // the host destroyed it
-        slot = DockSlot{};
+        slot = Private::DockSlot{};
         core_->docks[side].enabled = false;
         return;
     }
@@ -261,7 +299,7 @@ void LoupeMediaBoxControl::placeDock(lmb::DockSide side) {
         if (GetWindowLongPtrW(slot.hwnd, GWL_STYLE) & WS_VISIBLE) {
             const HWND f = GetFocus();
             if (f == slot.hwnd || IsChild(slot.hwnd, f))
-                SetFocus(hwnd_); // the focus doesn't stay in a hidden area
+                SetFocus(p_->hwnd_); // the focus doesn't stay in a hidden area
             ShowWindow(slot.hwnd, SW_HIDE);
         }
         return;
@@ -269,9 +307,9 @@ void LoupeMediaBoxControl::placeDock(lmb::DockSide side) {
     const int x = static_cast<int>(std::lround(g.x)), y = static_cast<int>(std::lround(g.y));
     const int w = static_cast<int>(std::lround(g.width)), h = static_cast<int>(std::lround(g.height));
     SetWindowPos(slot.hwnd, HWND_TOP, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-    if (!polling_) {
-        polling_ = true;
-        SetTimer(hwnd_, kDockTimer, 50, nullptr);
+    if (!p_->polling_) {
+        p_->polling_ = true;
+        SetTimer(p_->hwnd_, kDockTimer, 50, nullptr);
     }
 }
 
@@ -279,7 +317,7 @@ int LoupeMediaBoxControl::dockOf(HWND w) const {
     if (!w)
         return -1;
     for (int i = 0; i < 4; ++i)
-        if (docks_[i].hwnd && (w == docks_[i].hwnd || IsChild(docks_[i].hwnd, w)))
+        if (p_->docks_[i].hwnd && (w == p_->docks_[i].hwnd || IsChild(p_->docks_[i].hwnd, w)))
             return i;
     return -1;
 }
@@ -294,7 +332,7 @@ void LoupeMediaBoxControl::pollDocks() {
     // the window under the cursor (a rectangle test for the test cursor: hidden test windows aren't found)
     const HWND under = g_cursorOverride ? nullptr : WindowFromPoint(pt);
     for (int i = 0; i < 4; ++i) {
-        DockSlot& slot = docks_[i];
+        Private::DockSlot& slot = p_->docks_[i];
         const auto side = static_cast<lmb::DockSide>(i);
         bool inside = false;
         if (slot.hwnd && IsWindow(slot.hwnd) && (GetWindowLongPtrW(slot.hwnd, GWL_STYLE) & WS_VISIBLE)) {
@@ -313,16 +351,16 @@ void LoupeMediaBoxControl::pollDocks() {
         }
     }
     const int now = dockOf(GetFocus());
-    if (now != focusDock_) {
-        if (focusDock_ >= 0)
-            core_->processDockFocus(static_cast<lmb::DockSide>(focusDock_), false);
+    if (now != p_->focusDock_) {
+        if (p_->focusDock_ >= 0)
+            core_->processDockFocus(static_cast<lmb::DockSide>(p_->focusDock_), false);
         if (now >= 0)
             core_->processDockFocus(static_cast<lmb::DockSide>(now), true);
-        focusDock_ = now;
+        p_->focusDock_ = now;
     }
-    if (!any && focusDock_ < 0) {
-        polling_ = false;
-        KillTimer(hwnd_, kDockTimer);
+    if (!any && p_->focusDock_ < 0) {
+        p_->polling_ = false;
+        KillTimer(p_->hwnd_, kDockTimer);
     }
 }
 
@@ -431,8 +469,8 @@ lmb::Modifiers LoupeMediaBoxControl::keyModifiers() {
 
 void LoupeMediaBoxControl::syncViewport() {
     RECT rc{};
-    GetClientRect(hwnd_, &rc);
-    core_->setDevicePixelRatio(windowDpi(hwnd_) / 96.0);
+    GetClientRect(p_->hwnd_, &rc);
+    core_->setDevicePixelRatio(windowDpi(p_->hwnd_) / 96.0);
     core_->setViewportSize({rc.right - rc.left, rc.bottom - rc.top});
 }
 
@@ -465,15 +503,15 @@ RECT LoupeMediaBoxControl::fullscreenRect() const {
     }
     MONITORINFO mi{};
     mi.cbSize = sizeof mi;
-    GetMonitorInfoW(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &mi);
+    GetMonitorInfoW(MonitorFromWindow(p_->hwnd_, MONITOR_DEFAULTTONEAREST), &mi);
     return mi.rcMonitor;
 }
 
 // Alt tapped in fullscreen: the host window's menu bar as a popup; the command goes to the host
 void LoupeMediaBoxControl::showHostMenu() {
-    if (!hwnd_ || !fs_.active || !fs_.parent)
+    if (!p_->hwnd_ || !p_->fs_.active || !p_->fs_.parent)
         return;
-    HWND root = GetAncestor(fs_.parent, GA_ROOT);
+    HWND root = GetAncestor(p_->fs_.parent, GA_ROOT);
     HMENU bar = root ? GetMenu(root) : nullptr;
     const int n = bar ? GetMenuItemCount(bar) : 0;
     if (n <= 0)
@@ -494,8 +532,8 @@ void LoupeMediaBoxControl::showHostMenu() {
             AppendMenuW(popup, MF_STRING | (mi.fState & MFS_DISABLED ? MF_GRAYED : 0u), mi.wID, text);
     }
     RECT r{};
-    GetWindowRect(hwnd_, &r);
-    const UINT cmd = static_cast<UINT>(TrackPopupMenu(popup, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD, r.left + 4, r.top + 4, 0, hwnd_, nullptr));
+    GetWindowRect(p_->hwnd_, &r);
+    const UINT cmd = static_cast<UINT>(TrackPopupMenu(popup, TPM_LEFTALIGN | TPM_TOPALIGN | TPM_RETURNCMD, r.left + 4, r.top + 4, 0, p_->hwnd_, nullptr));
     while (GetMenuItemCount(popup) > 0)
         RemoveMenu(popup, 0, MF_BYPOSITION); // (the host's submenus stay intact)
     DestroyMenu(popup);
@@ -504,44 +542,44 @@ void LoupeMediaBoxControl::showHostMenu() {
 }
 
 void LoupeMediaBoxControl::applyFullscreen(bool on) {
-    if (!hwnd_ || on == fs_.active)
+    if (!p_->hwnd_ || on == p_->fs_.active)
         return;
-    fs_.active = on;
+    p_->fs_.active = on;
     if (on) {
-        fs_.parent = GetParent(hwnd_);
-        fs_.style = GetWindowLongPtrW(hwnd_, GWL_STYLE);
-        fs_.exStyle = GetWindowLongPtrW(hwnd_, GWL_EXSTYLE);
-        fs_.id = GetWindowLongPtrW(hwnd_, GWLP_ID);
-        GetWindowRect(hwnd_, &fs_.rect);
-        if (fs_.parent)
-            MapWindowPoints(nullptr, fs_.parent, reinterpret_cast<POINT*>(&fs_.rect), 2);
+        p_->fs_.parent = GetParent(p_->hwnd_);
+        p_->fs_.style = GetWindowLongPtrW(p_->hwnd_, GWL_STYLE);
+        p_->fs_.exStyle = GetWindowLongPtrW(p_->hwnd_, GWL_EXSTYLE);
+        p_->fs_.id = GetWindowLongPtrW(p_->hwnd_, GWLP_ID);
+        GetWindowRect(p_->hwnd_, &p_->fs_.rect);
+        if (p_->fs_.parent)
+            MapWindowPoints(nullptr, p_->fs_.parent, reinterpret_cast<POINT*>(&p_->fs_.rect), 2);
         const RECT r = fullscreenRect();
         // a child becomes a borderless top-level window (style first, then the parent)
-        SetWindowLongPtrW(hwnd_, GWL_STYLE, (fs_.style & ~static_cast<LONG_PTR>(WS_CHILD | WS_CAPTION | WS_THICKFRAME)) | WS_POPUP);
-        SetWindowLongPtrW(hwnd_, GWLP_ID, 0); // for a top-level window this would be a menu handle
-        SetParent(hwnd_, nullptr);
-        SetWindowPos(hwnd_, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-        SetForegroundWindow(hwnd_);
-        SetFocus(hwnd_);
+        SetWindowLongPtrW(p_->hwnd_, GWL_STYLE, (p_->fs_.style & ~static_cast<LONG_PTR>(WS_CHILD | WS_CAPTION | WS_THICKFRAME)) | WS_POPUP);
+        SetWindowLongPtrW(p_->hwnd_, GWLP_ID, 0); // for a top-level window this would be a menu handle
+        SetParent(p_->hwnd_, nullptr);
+        SetWindowPos(p_->hwnd_, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        SetForegroundWindow(p_->hwnd_);
+        SetFocus(p_->hwnd_);
     } else {
-        SetWindowLongPtrW(hwnd_, GWL_STYLE, fs_.style);
-        SetWindowLongPtrW(hwnd_, GWL_EXSTYLE, fs_.exStyle);
-        SetParent(hwnd_, fs_.parent);
-        SetWindowLongPtrW(hwnd_, GWLP_ID, fs_.id);
-        SetWindowPos(hwnd_, nullptr, fs_.rect.left, fs_.rect.top, fs_.rect.right - fs_.rect.left, fs_.rect.bottom - fs_.rect.top,
+        SetWindowLongPtrW(p_->hwnd_, GWL_STYLE, p_->fs_.style);
+        SetWindowLongPtrW(p_->hwnd_, GWL_EXSTYLE, p_->fs_.exStyle);
+        SetParent(p_->hwnd_, p_->fs_.parent);
+        SetWindowLongPtrW(p_->hwnd_, GWLP_ID, p_->fs_.id);
+        SetWindowPos(p_->hwnd_, nullptr, p_->fs_.rect.left, p_->fs_.rect.top, p_->fs_.rect.right - p_->fs_.rect.left, p_->fs_.rect.bottom - p_->fs_.rect.top,
                      SWP_NOZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-        if (fs_.parent)
-            SetFocus(hwnd_);
+        if (p_->fs_.parent)
+            SetFocus(p_->hwnd_);
     }
     syncViewport();
-    InvalidateRect(hwnd_, nullptr, FALSE);
+    InvalidateRect(p_->hwnd_, nullptr, FALSE);
 }
 
 void LoupeMediaBoxControl::ensureBuffer(int w, int h) {
-    if (dib_ && dibW_ == w && dibH_ == h)
+    if (p_->dib_ && p_->dibW_ == w && p_->dibH_ == h)
         return;
-    if (dib_)
-        DeleteObject(dib_);
+    if (p_->dib_)
+        DeleteObject(p_->dib_);
     BITMAPINFO bi{};
     bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bi.bmiHeader.biWidth = w;
@@ -549,23 +587,23 @@ void LoupeMediaBoxControl::ensureBuffer(int w, int h) {
     bi.bmiHeader.biPlanes = 1;
     bi.bmiHeader.biBitCount = 32; // BGRA, the core's pixel format
     bi.bmiHeader.biCompression = BI_RGB;
-    dib_ = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits_, nullptr, 0);
-    dibW_ = dib_ ? w : 0;
-    dibH_ = dib_ ? h : 0;
+    p_->dib_ = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &p_->bits_, nullptr, 0);
+    p_->dibW_ = p_->dib_ ? w : 0;
+    p_->dibH_ = p_->dib_ ? h : 0;
 }
 
 void LoupeMediaBoxControl::syncImeCursor() {
-    if (GetFocus() != hwnd_)
+    if (GetFocus() != p_->hwnd_)
         return;
     const lmb::RectF c = core_->editing.textCursorInWidget(); // (device pixels = client pixels: DPI aware)
     if (c.isEmpty())
         return;
     const RECT r{static_cast<LONG>(std::floor(c.x)), static_cast<LONG>(std::floor(c.y)), static_cast<LONG>(std::ceil(c.right())),
                  static_cast<LONG>(std::ceil(c.bottom()))};
-    if (EqualRect(&r, &imeCursor_))
+    if (EqualRect(&r, &p_->imeCursor_))
         return;
-    imeCursor_ = r;
-    HIMC imc = ImmGetContext(hwnd_);
+    p_->imeCursor_ = r;
+    HIMC imc = ImmGetContext(p_->hwnd_);
     if (!imc)
         return;
     COMPOSITIONFORM comp{};
@@ -578,23 +616,23 @@ void LoupeMediaBoxControl::syncImeCursor() {
     cand.ptCurrentPos = {r.left, r.bottom};
     cand.rcArea = r;
     ImmSetCandidateWindow(imc, &cand);
-    ImmReleaseContext(hwnd_, imc);
+    ImmReleaseContext(p_->hwnd_, imc);
 }
 
 void LoupeMediaBoxControl::paintTo(HDC hdc) {
     RECT rc{};
-    GetClientRect(hwnd_, &rc);
+    GetClientRect(p_->hwnd_, &rc);
     const int w = rc.right - rc.left, h = rc.bottom - rc.top;
     if (w <= 0 || h <= 0)
         return;
     syncViewport();
     ensureBuffer(w, h);
-    if (!dib_)
+    if (!p_->dib_)
         return;
-    core_->render({static_cast<std::uint8_t*>(bits_), w, h, w * 4});
+    core_->render({static_cast<std::uint8_t*>(p_->bits_), w, h, w * 4});
     syncImeCursor();
     HDC mem = CreateCompatibleDC(hdc);
-    HGDIOBJ old = SelectObject(mem, dib_);
+    HGDIOBJ old = SelectObject(mem, p_->dib_);
     drawMessages(mem, w, h);
     BitBlt(hdc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
     SelectObject(mem, old);
@@ -621,7 +659,7 @@ void LoupeMediaBoxControl::drawMessages(HDC dc, int w, int h) {
     SetBkMode(dc, TRANSPARENT);
     SetTextColor(dc, RGB(255, 255, 255));
     GdiFlush();
-    auto* px = static_cast<std::uint8_t*>(bits_);
+    auto* px = static_cast<std::uint8_t*>(p_->bits_);
     for (const lmb::StatusMessage& m : msgs) {
         std::wstring text = toWide(m.text);
         RECT measure{0, 0, std::max(40, w - 40), lineH};
@@ -648,11 +686,11 @@ void LoupeMediaBoxControl::drawMessages(HDC dc, int w, int h) {
 }
 
 void LoupeMediaBoxControl::applyCursor() {
-    if (!hwnd_)
+    if (!p_->hwnd_)
         return;
     POINT pt{};
     GetCursorPos(&pt);
-    if (WindowFromPoint(pt) == hwnd_ || GetCapture() == hwnd_)
+    if (WindowFromPoint(pt) == p_->hwnd_ || GetCapture() == p_->hwnd_)
         SetCursor(toHCursor(core_->cursor()));
 }
 
@@ -661,7 +699,7 @@ LRESULT CALLBACK LoupeMediaBoxControl::wndProc(HWND hwnd, UINT msg, WPARAM wp, L
     if (!self)
         return DefWindowProcW(hwnd, msg, wp, lp);
     if (msg == kSubclassMsgDestroy) {
-        self->hwnd_ = nullptr;
+        self->p_->hwnd_ = nullptr;
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
     return self->handle(msg, wp, lp);
@@ -676,16 +714,16 @@ LRESULT LoupeMediaBoxControl::handle(UINT msg, WPARAM wp, LPARAM lp) {
     case 0x02E0: // WM_DPICHANGED (top level, e.g. while fullscreen)
     case 0x02E3: // WM_DPICHANGED_AFTERPARENT
         syncViewport();
-        InvalidateRect(hwnd_, nullptr, FALSE);
+        InvalidateRect(p_->hwnd_, nullptr, FALSE);
         break;
     case WM_KEYDOWN: {
         const lmb::KeyEvent k{toKey(wp), keyModifiers(), (lp & (1 << 30)) != 0};
         if (k.key != lmb::Key::Unknown && b.processKeyPress(k))
             return 0;
-        if (k.key == lmb::Key::Tab && !fs_.active && GetParent(hwnd_)) {
+        if (k.key == lmb::Key::Tab && !p_->fs_.active && GetParent(p_->hwnd_)) {
             // outside a dialog nobody moves the focus on Tab: do it like the dialog manager
-            if (HWND next = GetNextDlgTabItem(GetParent(hwnd_), hwnd_, lmb::hasModifier(k.modifiers, lmb::Modifiers::Shift)))
-                if (next != hwnd_) {
+            if (HWND next = GetNextDlgTabItem(GetParent(p_->hwnd_), p_->hwnd_, lmb::hasModifier(k.modifiers, lmb::Modifiers::Shift)))
+                if (next != p_->hwnd_) {
                     SetFocus(next);
                     return 0;
                 }
@@ -695,18 +733,18 @@ LRESULT LoupeMediaBoxControl::handle(UINT msg, WPARAM wp, LPARAM lp) {
     case WM_CHAR: { // editing.textInput: typed characters (IME results come here too, from DefWindowProc)
         const auto c = static_cast<wchar_t>(wp);
         if (c >= 0xD800 && c < 0xDC00) {
-            highSurrogate_ = c;
+            p_->highSurrogate_ = c;
             return 0;
         }
         std::wstring s;
         if (c >= 0xDC00 && c < 0xE000) {
-            if (!highSurrogate_)
+            if (!p_->highSurrogate_)
                 return 0;
-            s = {highSurrogate_, c};
+            s = {p_->highSurrogate_, c};
         } else {
             s = {c};
         }
-        highSurrogate_ = 0;
+        p_->highSurrogate_ = 0;
         if (b.processTextInput(toUtf8(s)))
             return 0;
         break;
@@ -734,7 +772,7 @@ LRESULT LoupeMediaBoxControl::handle(UINT msg, WPARAM wp, LPARAM lp) {
         break;
     }
     case WM_SETFOCUS: {
-        imeCursor_ = RECT{}; // (the next paint tells the IME the caret again)
+        p_->imeCursor_ = RECT{}; // (the next paint tells the IME the caret again)
         lmb::FocusReason reason = lmb::FocusReason::Other;
         if (GetKeyState(VK_TAB) < 0)
             reason = GetKeyState(VK_SHIFT) < 0 ? lmb::FocusReason::Backtab : lmb::FocusReason::Tab;
@@ -752,7 +790,7 @@ LRESULT LoupeMediaBoxControl::handle(UINT msg, WPARAM wp, LPARAM lp) {
         if (wp == kTickTimer) {
             b.tick();
             if (!b.needsTick())
-                KillTimer(hwnd_, kTickTimer);
+                KillTimer(p_->hwnd_, kTickTimer);
             return 0;
         }
         if (wp == kDockTimer) {
@@ -762,9 +800,9 @@ LRESULT LoupeMediaBoxControl::handle(UINT msg, WPARAM wp, LPARAM lp) {
         break;
     case WM_PAINT: {
         PAINTSTRUCT ps;
-        HDC hdc = BeginPaint(hwnd_, &ps);
+        HDC hdc = BeginPaint(p_->hwnd_, &ps);
         paintTo(hdc);
-        EndPaint(hwnd_, &ps);
+        EndPaint(p_->hwnd_, &ps);
         return 0;
     }
     case WM_PRINTCLIENT:
@@ -785,9 +823,9 @@ LRESULT LoupeMediaBoxControl::handle(UINT msg, WPARAM wp, LPARAM lp) {
         break;
     case WM_LBUTTONDOWN: case WM_RBUTTONDOWN: case WM_MBUTTONDOWN: case WM_XBUTTONDOWN:
     case WM_LBUTTONDBLCLK: case WM_RBUTTONDBLCLK: case WM_MBUTTONDBLCLK: case WM_XBUTTONDBLCLK: {
-        SetFocus(hwnd_);
-        if (buttonsDown_++ == 0)
-            SetCapture(hwnd_);
+        SetFocus(p_->hwnd_);
+        if (p_->buttonsDown_++ == 0)
+            SetCapture(p_->hwnd_);
         const lmb::MouseEvent me{{static_cast<double>(GET_X_LPARAM(lp)), static_cast<double>(GET_Y_LPARAM(lp))}, buttonOf(msg, wp),
                                  modifiers(GET_KEYSTATE_WPARAM(wp))};
         if (msg == WM_LBUTTONDBLCLK || msg == WM_RBUTTONDBLCLK || msg == WM_MBUTTONDBLCLK || msg == WM_XBUTTONDBLCLK)
@@ -799,29 +837,29 @@ LRESULT LoupeMediaBoxControl::handle(UINT msg, WPARAM wp, LPARAM lp) {
     case WM_LBUTTONUP: case WM_RBUTTONUP: case WM_MBUTTONUP: case WM_XBUTTONUP: {
         b.processMouseRelease({{static_cast<double>(GET_X_LPARAM(lp)), static_cast<double>(GET_Y_LPARAM(lp))},
                                buttonOf(msg, wp), modifiers(GET_KEYSTATE_WPARAM(wp))});
-        if (buttonsDown_ > 0 && --buttonsDown_ == 0 && GetCapture() == hwnd_)
+        if (p_->buttonsDown_ > 0 && --p_->buttonsDown_ == 0 && GetCapture() == p_->hwnd_)
             ReleaseCapture();
         return msg == WM_XBUTTONUP ? TRUE : 0;
     }
     case WM_CAPTURECHANGED:
-        buttonsDown_ = 0;
+        p_->buttonsDown_ = 0;
         return 0;
     case WM_MOUSEMOVE: {
-        if (!trackingLeave_) {
-            TRACKMOUSEEVENT tme{sizeof(TRACKMOUSEEVENT), TME_LEAVE, hwnd_, 0};
-            trackingLeave_ = TrackMouseEvent(&tme) != FALSE;
+        if (!p_->trackingLeave_) {
+            TRACKMOUSEEVENT tme{sizeof(TRACKMOUSEEVENT), TME_LEAVE, p_->hwnd_, 0};
+            p_->trackingLeave_ = TrackMouseEvent(&tme) != FALSE;
         }
         b.processMouseMove({{static_cast<double>(GET_X_LPARAM(lp)), static_cast<double>(GET_Y_LPARAM(lp))},
                             lmb::MouseButton::None, modifiers(wp)});
         return 0;
     }
     case WM_MOUSELEAVE:
-        trackingLeave_ = false;
+        p_->trackingLeave_ = false;
         b.processMouseLeave();
         return 0;
     case WM_MOUSEWHEEL: {
         POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)}; // screen coordinates
-        ScreenToClient(hwnd_, &pt);
+        ScreenToClient(p_->hwnd_, &pt);
         const double notches = GET_WHEEL_DELTA_WPARAM(wp) / static_cast<double>(WHEEL_DELTA);
         if (b.processWheel({{static_cast<double>(pt.x), static_cast<double>(pt.y)}, notches, modifiers(GET_KEYSTATE_WPARAM(wp))}))
             return 0;
@@ -830,7 +868,7 @@ LRESULT LoupeMediaBoxControl::handle(UINT msg, WPARAM wp, LPARAM lp) {
     default:
         break;
     }
-    return DefWindowProcW(hwnd_, msg, wp, lp);
+    return DefWindowProcW(p_->hwnd_, msg, wp, lp);
 }
 
 } // namespace lmb::win32

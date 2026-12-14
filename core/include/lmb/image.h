@@ -15,7 +15,7 @@
 
 namespace lmb {
 
-namespace detail { struct ImageAccess; }
+namespace detail { struct ImageAccess; struct ImageMeta; }
 
 // 8-bit image, pixel format Bgra8Premultiplied: bytes B, G, R, A per pixel,
 // color premultiplied with alpha. This is the same memory layout as
@@ -67,8 +67,9 @@ private:
     int width_ = 0;
     int height_ = 0;
     std::vector<std::uint8_t> pixels_; // width * height * 4, plus trailing padding for some internal writers
-    std::shared_ptr<const std::vector<std::uint8_t>> icc_;
-    std::shared_ptr<const std::vector<std::uint8_t>> exif_;
+    // The file's metadata (ICC profile, EXIF), shared by copies; one pointer, so later versions
+    // can add metadata without changing the image's size.
+    std::shared_ptr<const detail::ImageMeta> meta_;
 };
 
 // Limits for decoding files (process-wide). A few bytes can announce a picture of hundreds of
@@ -77,6 +78,7 @@ private:
 struct DecodeLimits {
     std::int64_t maxPixels = Image::maxPixels;            // one picture: a frame, a layer, a page
     std::int64_t maxTotalPixels = std::int64_t{1} << 32;  // one file: its layers or animation frames together
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 // Clamped to 1 <= maxPixels <= Image::maxPixels and maxTotalPixels >= maxPixels.
 LMB_API void setDecodeLimits(const DecodeLimits& limits);

@@ -1,9 +1,9 @@
 @echo off
 rem Builds the demo applications (demo\<cpp|python|dotnet>\<app>\) on Windows and fills their bin\ folders:
-rem   C++    Win32 demos and, with Qt6, the Qt6 demos (Visual Studio 2022, build\windows-msvc)
+rem   C++    Win32 demos and, with Qt6, the Qt6 demos (Visual Studio 2022 or newer, build\windows-msvc)
 rem   Python the loupemediabox package with the core library into demo\python\<app>\bin
 rem   .NET   Avalonia, WPF and WinForms (dotnet publish)
-rem Needs: CMake, Visual Studio 2022 (C++), Python 3, the .NET 8 SDK.
+rem Needs: CMake, Visual Studio 2022 or newer (C++), Python 3, the .NET 8 SDK.
 rem Qt6 (optional): set QT_DIR to Qt's folder, e.g.  set QT_DIR=C:\Qt\6.8.0\msvc2022_64
 setlocal
 cd /d "%~dp0"
@@ -15,7 +15,7 @@ if defined QT_DIR (
     set "PATH=%QT_DIR%\bin;%PATH%"
 )
 
-echo == C++ (Visual Studio 2022)
+echo == C++ (Visual Studio)
 rem (no tests here: only the libraries, adapters and demos; a compiler warning doesn't stop them)
 cmake --preset windows-msvc -DLMB_BUILD_TESTS=OFF -DLMB_WARNINGS_AS_ERRORS=OFF %QTARGS% || exit /b 1
 cmake --build build\windows-msvc --config Release --parallel || exit /b 1

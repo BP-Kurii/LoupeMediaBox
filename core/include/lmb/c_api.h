@@ -858,6 +858,13 @@ LMB_API int lmb_convert_colors(uint8_t* bgra, int width, int height, int stride,
 LMB_API int lmb_document_save(lmb_box* box, const char* path, int layer_images, int preview, int png_compression,
                               char* error, int error_size);
 LMB_API int lmb_document_load(lmb_box* box, const char* path, char* error, int error_size, char* warnings, int warnings_size);
+/* Descriptions (the .lmb manifest's JSON without pictures, see Document::loadDescription): only the
+   parts the JSON has change; sources relative to `base_dir` (NULL/"": the current directory).
+   Return 0 on success, -1 with a message in `error`; `warnings` as for lmb_document_load. */
+LMB_API int lmb_document_load_description(lmb_box* box, const char* json, const char* base_dir, char* error, int error_size,
+                                          char* warnings, int warnings_size);
+/* The box as a description (UTF-8 JSON); returns its length like the other string getters. */
+LMB_API int lmb_document_description(lmb_box* box, const char* base_dir, char* buf, int buf_size);
 LMB_API void lmb_docks_free_area(const lmb_box* box, double* x, double* y, double* width, double* height);
 /* Adapters: the pointer / keyboard focus is in an area's native content. */
 LMB_API void lmb_box_dock_hover(lmb_box* box, int side, int inside);

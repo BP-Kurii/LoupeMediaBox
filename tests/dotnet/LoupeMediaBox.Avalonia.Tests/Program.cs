@@ -20,6 +20,16 @@ public class App : Application
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
 }
 
+sealed class ViewModel : System.ComponentModel.INotifyPropertyChanged
+{
+    private double volume = 100;
+    private bool showMinimap;
+    public int Writes;
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+    public double Volume { get => volume; set { ++Writes; if (volume != value) { volume = value; PropertyChanged?.Invoke(this, new(nameof(Volume))); } } }
+    public bool ShowMinimap { get => showMinimap; set { ++Writes; if (showMinimap != value) { showMinimap = value; PropertyChanged?.Invoke(this, new(nameof(ShowMinimap))); } } }
+}
+
 static class Program
 {
     static int failed, checks;
@@ -65,7 +75,7 @@ static class Program
     {
         Environment.SetEnvironmentVariable("LMB_AUDIO", "none");
         Environment.SetEnvironmentVariable("LMB_HWDEC", "off");
-        using var session = HeadlessUnitTestSession.StartNew(typeof(App));
+        var session = HeadlessUnitTestSession.StartNew(typeof(App));
         session.Dispatch(() =>
         {
             Run("avalonia: the viewport follows the control, the frame is rendered", () =>
@@ -200,7 +210,98 @@ static class Program
                 window.Close();
                 c.Dispose();
             });
+            Run("avalonia: designer content: settings, layer definitions with style, sync, built when initialized", () =>
+            {
+                string dir = Path.Combine(Path.GetTempPath(), "lmb_avalonia_content");
+                Directory.CreateDirectory(dir);
+                using (var src = new LoupeMediaBox())
+                {
+                    src.Layers.Add().SetImage(Solid(8, 6, 200, 10, 10));
+                    src.Save(Path.Combine(dir, "red.png"));
+                }
+                var a = new LoupeMediaBoxControl();
+                var b = new LoupeMediaBoxControl();
+                // as XAML does it: properties inside BeginInit/EndInit, the layers built at the end
+                a.BeginInit();
+                b.BeginInit();
+                a.LayerBaseDirectory = dir;
+                var red = new LayerDefinition { Source = "red.png", Opacity = 0.5 };
+                red.Style.Stroke.Enabled = true;
+                red.Style.Stroke.Size = 4;
+                a.LayerDefinitions.Add(red);
+                a.LayerDefinitions.Add(new LayerDefinition { Source = "gone.png" });
+                a.MinimapVisible = true;
+                a.MarkerSize = 11;
+                a.DocumentName = "Card";
+                a.SyncWith = b;
+                Check(a.Layers.Count == 0, "nothing built while initializing");
+                a.EndInit();
+                b.EndInit();
+                var panel = new StackPanel();
+                panel.Children.Add(a);
+                panel.Children.Add(b);
+                var window = new Window { Width = 300, Height = 200, Content = panel };
+                window.Show(); // (Avalonia initializes a control once it is in a window's tree)
+                Pump();
+                Check(a.Layers.Count == 2, $"{a.Layers.Count} layers");
+                Check(a.Layers[0].Opacity == 0.5 && a.Layers[0].Size == new SizeI(8, 6), "the picture with its opacity");
+                Check((bool)a.Layers[0].Style.Stroke["enabled"]! && (double)a.Layers[0].Style.Stroke["size"]! == 4, "its stroke");
+                Check(a.ContentWarnings.Count == 1 && a.ContentWarnings[0].Contains("gone.png"), "a warning for the missing one");
+                Check(a.Minimap.Visible && a.Markers.Size == 11 && a.Document.Name == "Card", "designer settings reach the box");
+                Check(a.Box.Sync.SyncedCount == 1 && b.Box.Sync.SyncedCount == 1, $"synced ({a.Box.Sync.SyncedCount})");
+                // changed later: built again
+                a.LayerDefinitions.RemoveAt(1);
+                Check(a.Layers.Count == 1, "built again");
+                a.LayerDefinitions.Clear();
+                Check(a.Layers.Count == 0, "emptied");
+                a.SyncWith = null;
+                Check(a.Box.Sync.SyncedCount == 0, "unsynced");
+                window.Close();
+                a.Dispose();
+                b.Dispose();
+            });
+            Run("avalonia: two-way binding: the view model sets the box, changes in the box reach the view model", () =>
+            {
+                var (window, _, _, c) = MakeWindow();
+                var vm = new ViewModel();
+                c.Bind(LoupeMediaBoxControl.VolumeProperty, new global::Avalonia.Data.Binding(nameof(ViewModel.Volume)) { Source = vm, Mode = global::Avalonia.Data.BindingMode.TwoWay });
+                c.Bind(LoupeMediaBoxControl.MinimapVisibleProperty, new global::Avalonia.Data.Binding(nameof(ViewModel.ShowMinimap)) { Source = vm, Mode = global::Avalonia.Data.BindingMode.TwoWay });
+                Pump();
+                Check(c.Box.ControlPanel.Volume == 100 && !c.Box.Minimap.Visible, "the starting values");
+                vm.Volume = 30;
+                vm.ShowMinimap = true;
+                Pump();
+                Check(c.Box.ControlPanel.Volume == 30 && c.Box.Minimap.Visible, "view model -> box");
+                // changed in the box (the control panel's slider, the minimap hotkey or the API)
+                c.Box.ControlPanel.Volume = 70;
+                c.Box.Minimap.Visible = false;
+                Pump();
+                Check(vm.Volume == 70 && !vm.ShowMinimap, $"box -> view model ({vm.Volume}, {vm.ShowMinimap})");
+                Check(c.Volume == 70 && c.GetValue(LoupeMediaBoxControl.VolumeProperty) == 70, "the property too");
+                // the binding stays after a value from the box, and the box's limits come back
+                vm.Volume = 150;
+                Pump();
+                Check(c.Box.ControlPanel.Volume == 100 && vm.Volume == 100, $"clamped by the box ({vm.Volume})");
+                vm.Volume = 20;
+                Pump();
+                Check(c.Box.ControlPanel.Volume == 20, "still bound");
+                int writes = vm.Writes;
+                c.Box.ControlPanel.Muted = true; // (another property: no echo into Volume)
+                Pump();
+                Check(vm.Writes == writes, $"no extra writes ({vm.Writes - writes})");
+                window.Close();
+                c.Dispose();
+            });
         }, CancellationToken.None).GetAwaiter().GetResult();
+        // Avalonia 11.2's session sometimes throws a NullReferenceException from its own
+        // Dispose (a race while its dispatcher thread stops, seen on Windows); the tests are done then.
+        try
+        {
+            session.Dispose();
+        }
+        catch (NullReferenceException)
+        {
+        }
         Console.WriteLine($"\n{checks} check(s), {failed} failed");
         return failed == 0 ? 0 : 1;
     }

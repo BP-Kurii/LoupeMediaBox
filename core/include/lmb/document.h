@@ -18,7 +18,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; }
+namespace detail { struct BoxImpl; struct BoxMembers; }
 
 // How box.document.save() writes a .lmb file (a ZIP: manifest.json, the layers'
 // pixels as PNG, a preview).
@@ -27,6 +27,7 @@ struct LmbSaveOptions {
                               // layers without a source file are always stored
     bool preview = true;      // preview.png: the document composed
     int pngCompression = 0;   // 0: uncompressed (fast to write and read) .. 9
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 class LMB_API Document {
@@ -87,8 +88,31 @@ public:
     // source() kept, and a line in `warnings`.
     bool load(const std::string& path, std::string* error = nullptr, std::vector<std::string>* warnings = nullptr);
 
+    // ---- descriptions (what the designers write) ----
+    // A description is the JSON of a .lmb file's manifest without its pictures: layers
+    // come from their source files. It may hold only some parts, and only those change:
+    //   {"document": {"width": 800, "height": 600, "name": "Card"},
+    //    "layers": [{"source": "images/photo.jpg"},
+    //               {"kind": "group", "name": "Overlay", "children": [
+    //                   {"source": "logo.svg", "opacity": 0.8, "blendMode": "Screen",
+    //                    "style": {"dropShadow": {"enabled": true, "distance": 6}}},
+    //                   {"name": "Title", "text": {"text": "Hello", "size": 48, "color": "#ffffffff"}}]}],
+    //    "markers": {...}, "playback": {...}, "display": {...}}
+    // "layers" replaces all layers (bottom first), "document" the document; other
+    // settings change only when they are there. A "source" is one path (relative to
+    // `baseDirectory`, else absolute; never a network or device path) or the .lmb form
+    // {"path": ..., "relative": ...}. Style contours and gradients may be preset names.
+    // `baseDirectory` empty: the current directory. Missing sources become empty layers
+    // and lines in `warnings`; false only for JSON that is no description.
+    bool loadDescription(const std::string& json, const std::string& baseDirectory = {}, std::string* error = nullptr,
+                         std::vector<std::string>* warnings = nullptr);
+    // The box as a description (no view, no timeline position, no pixels: layers without a
+    // source file come back empty); source paths relative to `baseDirectory` where possible.
+    std::string description(const std::string& baseDirectory = {});
+
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit Document(detail::BoxImpl& d);
     detail::BoxImpl& d_;
 };

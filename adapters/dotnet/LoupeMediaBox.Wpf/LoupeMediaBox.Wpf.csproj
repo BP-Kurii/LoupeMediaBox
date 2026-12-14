@@ -11,6 +11,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/ImeWindows.cs" />
+    <Compile Include="../Shared/PropertyRefresh.cs" />
+    <!-- toolbox icons for the XAML designer (tools/dotnet/make_toolbox_icons.py) -->
+    <EmbeddedResource Include="LoupeMediaBoxControl.Icon.16x16.png" LogicalName="Lmb.Wpf.LoupeMediaBoxControl.Icon.16x16.png" />
+    <EmbeddedResource Include="LoupeMediaBoxControl.Icon.32x32.png" LogicalName="Lmb.Wpf.LoupeMediaBoxControl.Icon.32x32.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../LoupeMediaBox.Core/LoupeMediaBox.Core.csproj" />

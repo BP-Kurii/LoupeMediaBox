@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "c_numbers.h"
 #include "font/font_index.h"
 
 namespace lmb::detail {
@@ -78,9 +79,7 @@ std::string hex(Color c) {
 }
 
 std::string num(double v) {
-    char b[32];
-    std::snprintf(b, sizeof b, "%.4f", v);
-    std::string s = b; // (no trailing zeros)
+    std::string s = formatFixed(v, 4); // (no trailing zeros)
     s.erase(s.find_last_not_of('0') + 1);
     if (!s.empty() && s.back() == '.')
         s.pop_back();

@@ -10,7 +10,7 @@ except ImportError:  # (run from the source tree: the package's parent folder)
 
 from PySide6.QtDesigner import QPyDesignerCustomWidgetCollection  # noqa: E402
 
-from loupemediabox.qt import LoupeMediaBoxWidget  # noqa: E402
+from loupemediabox.designer.content_dialog import LoupeMediaBoxPlugin  # noqa: E402
 
 # what a new instance looks like in the form; "header" is the Python module for pyside6-uic
 DOM_XML = """
@@ -24,6 +24,6 @@ DOM_XML = """
 </ui>
 """
 
-QPyDesignerCustomWidgetCollection.registerCustomWidget(
-    LoupeMediaBoxWidget, module="loupemediabox.qt", tool_tip="Images, video and audio with zoom, pan and layers",
-    xml=DOM_XML, group="LoupeMediaBox", container=False)
+# a plugin object (not registerCustomWidget): it adds the "Edit Layers..." task menu
+QPyDesignerCustomWidgetCollection.addCustomWidget(
+    LoupeMediaBoxPlugin(DOM_XML, "Images, video and audio with zoom, pan and layers"))

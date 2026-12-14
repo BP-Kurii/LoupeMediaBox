@@ -17,6 +17,9 @@
     <Compile Include="../../MenusWinForms.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Update="MaskPaintForm.cs" SubType="Form" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../../../adapters/dotnet/LoupeMediaBox.WinForms/LoupeMediaBox.WinForms.csproj" />
   </ItemGroup>
 </Project>

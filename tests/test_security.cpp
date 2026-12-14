@@ -7,6 +7,7 @@
 
 #include "codecs/codecs.h"
 #include "io/file_io.h"
+#include "io/process.h"
 #include "lmbtest.h"
 #include "media/ffmpeg_api.h"
 #include "media_backends.h"
@@ -194,3 +195,23 @@ TEST_CASE("security: a media playlist cannot make FFmpeg contact a server") {
     fs::remove_all(dir, ec);
 }
 #endif
+
+TEST_CASE("security: temporary files are new, private and removed") {
+    std::string first;
+    {
+        const detail::TemporaryFile a(".bin"), b(".bin");
+        first = a.path;
+        CHECK(a.path != b.path);
+        CHECK(std::filesystem::is_regular_file(detail::pathFromUtf8(a.path)));
+        CHECK(std::filesystem::file_size(detail::pathFromUtf8(a.path)) == 0);
+#ifndef _WIN32
+        struct stat st {};
+        REQUIRE(::lstat(a.path.c_str(), &st) == 0);
+        CHECK((st.st_mode & 0777) == 0600); // nobody else can read what is written to it
+#endif
+        std::string error;
+        CHECK(detail::writeFile(a.path, std::vector<std::uint8_t>{1, 2, 3}, error));
+        CHECK(std::filesystem::file_size(detail::pathFromUtf8(a.path)) == 3);
+    }
+    CHECK(!std::filesystem::exists(detail::pathFromUtf8(first)));
+}

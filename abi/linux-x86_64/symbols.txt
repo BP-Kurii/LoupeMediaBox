@@ -1,0 +1,739 @@
+lmb::Adjustments::Adjustments(lmb::Layer&)
+lmb::Adjustments::isActive() const
+lmb::Adjustments::reset()
+lmb::Adjustments::setSettings(lmb::AdjustmentSettings const&)
+lmb::Adjustments::settings() const
+lmb::BmpSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::ColorProfile::adobeRgb()
+lmb::ColorProfile::builtin(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::ColorProfile::canBeOutput() const
+lmb::ColorProfile::colorModel() const
+lmb::ColorProfile::description[abi:cxx11]() const
+lmb::ColorProfile::displayP3()
+lmb::ColorProfile::fromIcc(std::vector<unsigned char, std::allocator<unsigned char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*)
+lmb::ColorProfile::fromIcc(void const*, unsigned long, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*)
+lmb::ColorProfile::iccData() const
+lmb::ColorProfile::isEquivalent(lmb::ColorProfile const&) const
+lmb::ColorProfile::linearSrgb()
+lmb::ColorProfile::load(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*)
+lmb::ColorProfile::proPhotoRgb()
+lmb::ColorProfile::rec2020()
+lmb::ColorProfile::srgb()
+lmb::Contour::cone()
+lmb::Contour::coneInverted()
+lmb::Contour::cove()
+lmb::Contour::gaussian()
+lmb::Contour::halfRound()
+lmb::Contour::linear()
+lmb::Contour::map(double) const
+lmb::Contour::ring()
+lmb::Contour::ringDouble()
+lmb::Contour::rollingSlope()
+lmb::Contour::sawtooth()
+lmb::ControlPanel::addTimeRange(std::optional<double>, std::optional<double>)
+lmb::ControlPanel::clearTimeRanges()
+lmb::ControlPanel::current() const
+lmb::ControlPanel::duration() const
+lmb::ControlPanel::hasAudio() const
+lmb::ControlPanel::implementation() const
+lmb::ControlPanel::isPlaying() const
+lmb::ControlPanel::isShown() const
+lmb::ControlPanel::isStillEnhancing() const
+lmb::ControlPanel::markTimeRangeEnd()
+lmb::ControlPanel::markTimeRangeStart()
+lmb::ControlPanel::nextFrame()
+lmb::ControlPanel::pause()
+lmb::ControlPanel::play()
+lmb::ControlPanel::prevFrame()
+lmb::ControlPanel::provideStill(unsigned long, lmb::Image)
+lmb::ControlPanel::provideStillInput(unsigned long, lmb::Image)
+lmb::ControlPanel::removeSelectedTimeRange()
+lmb::ControlPanel::removeTimeRange(unsigned long)
+lmb::ControlPanel::selectNextTimeRange()
+lmb::ControlPanel::selectPrevTimeRange()
+lmb::ControlPanel::setImplementation(std::shared_ptr<lmb::IControlPanel>)
+lmb::ControlPanel::setTimeRange(unsigned long, lmb::TimeRange)
+lmb::ControlPanel::setTimeRangeEnd(unsigned long, std::optional<double>)
+lmb::ControlPanel::setTimeRangeStart(unsigned long, std::optional<double>)
+lmb::ControlPanel::stop()
+lmb::ControlPanel::timeRange(unsigned long) const
+lmb::ControlPanel::timeRangeCount() const
+lmb::ControlPanel::togglePlay()
+lmb::Dock::geometry() const
+lmb::Dock::hide()
+lmb::Dock::isShown() const
+lmb::Dock::progress() const
+lmb::Dock::show()
+lmb::Dock::side() const
+lmb::Dock::toggle()
+lmb::Docks::freeArea() const
+lmb::Docks::hideAll()
+lmb::Docks::operator[](lmb::DockSide)
+lmb::Docks::toggleAll()
+lmb::Document::colorProfile() const
+lmb::Document::description(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Document::exif() const
+lmb::Document::exifAutomatic() const
+lmb::Document::isAutomatic() const
+lmb::Document::load(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >*)
+lmb::Document::loadDescription(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >*)
+lmb::Document::reset()
+lmb::Document::revision() const
+lmb::Document::save(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::LmbSaveOptions const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*)
+lmb::Document::setColorProfile(lmb::ColorProfile const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*)
+lmb::Document::setExif(std::vector<unsigned char, std::allocator<unsigned char> >)
+lmb::Document::setSize(lmb::Size)
+lmb::Document::size() const
+lmb::Document::turn(int)
+lmb::Editing::isPressed() const
+lmb::Editing::setBrushStamp(lmb::Image const&)
+lmb::Editing::setTextCursor(lmb::RectF)
+lmb::Editing::textCursor() const
+lmb::Editing::textCursorInWidget() const
+lmb::GifSaveOptions::animationWriter(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::Size, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::GifSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::Gradient::at(double) const
+lmb::Gradient::between(lmb::Color, lmb::Color)
+lmb::Hotkeys::actionFor(lmb::KeyCombo) const
+lmb::Hotkeys::clear()
+lmb::Hotkeys::conflicts() const
+lmb::Hotkeys::resetToDefaults()
+lmb::Hotkeys::setShortcut(lmb::HotkeyAction, lmb::Shortcut const&)
+lmb::Hotkeys::shortcut(lmb::HotkeyAction) const
+lmb::Hotkeys::trigger(lmb::HotkeyAction)
+lmb::IImageLoader::loadPage(unsigned char const*, unsigned long, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&) const
+lmb::IImageLoader::~IImageLoader()
+lmb::ISaveOptions::animationWriter(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::Size, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::ISaveOptions::forPath(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::ISaveOptions::saveFrames(std::vector<lmb::ImageFrame, std::allocator<lmb::ImageFrame> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::IcoSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::Image::Image(int, int)
+lmb::Image::exif() const
+lmb::Image::fill(lmb::Color)
+lmb::Image::fromMemory(void const*, unsigned long, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*)
+lmb::Image::iccProfile() const
+lmb::Image::load(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*)
+lmb::Image::maxPixels
+lmb::Image::pixelColor(int, int) const
+lmb::Image::setExif(std::vector<unsigned char, std::allocator<unsigned char> >)
+lmb::Image::setIccProfile(std::vector<unsigned char, std::allocator<unsigned char> >)
+lmb::Image::setPixelColor(int, int, lmb::Color)
+lmb::JpegSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::Layer::addTag(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Layer::adjustRegion(lmb::Rect&) const
+lmb::Layer::adjustmentsChanged()
+lmb::Layer::applied() const
+lmb::Layer::children()
+lmb::Layer::children() const
+lmb::Layer::clearImage()
+lmb::Layer::clearMask()
+lmb::Layer::clearVectorMask()
+lmb::Layer::colorChanged()
+lmb::Layer::colorProfile() const
+lmb::Layer::colorTransform() const
+lmb::Layer::composite(bool) const
+lmb::Layer::copyMaskRegion(lmb::Rect) const
+lmb::Layer::copyRegion(lmb::Rect) const
+lmb::Layer::deepFor(lmb::Image const&) const
+lmb::Layer::displayImage() const
+lmb::Layer::errorMessage[abi:cxx11]() const
+lmb::Layer::hasError() const
+lmb::Layer::hasMask() const
+lmb::Layer::hasTag(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) const
+lmb::Layer::hasVectorMask() const
+lmb::Layer::image() const
+lmb::Layer::index() const
+lmb::Layer::isGroup() const
+lmb::Layer::isHardwareDecoded() const
+lmb::Layer::isMedia() const
+lmb::Layer::isStillEnhanced() const
+lmb::Layer::isText() const
+lmb::Layer::isVector() const
+lmb::Layer::levelImage(int) const
+lmb::Layer::load(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Layer::loadBytes(unsigned char const*, unsigned long, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int)
+lmb::Layer::loadFromMemory(void const*, unsigned long)
+lmb::Layer::loadPage(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int)
+lmb::Layer::lockMaskPixels()
+lmb::Layer::lockPixels()
+lmb::Layer::mask() const
+lmb::Layer::maskChanged()
+lmb::Layer::mediaDuration() const
+lmb::Layer::moveTo(lmb::Layers&, unsigned long)
+lmb::Layer::noteDirty(lmb::Rect, unsigned long)
+lmb::Layer::page() const
+lmb::Layer::pageCount(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Layer::parent() const
+lmb::Layer::pasteMaskRegion(lmb::Image const&, int, int)
+lmb::Layer::pasteRegion(lmb::Image const&, int, int)
+lmb::Layer::path[abi:cxx11]() const
+lmb::Layer::pixelsLocked() const
+lmb::Layer::pixelsModified() const
+lmb::Layer::removeTag(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Layer::requireImageLayer(char const*) const
+lmb::Layer::save(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::ISaveOptions const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::Layer::save(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::Layer::setColorProfile(lmb::ColorProfile)
+lmb::Layer::setImage(lmb::Image)
+lmb::Layer::setMask(lmb::Image const&)
+lmb::Layer::setRotation(lmb::Rotation)
+lmb::Layer::setStyle(lmb::LayerStyle const&)
+lmb::Layer::setTags(std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >)
+lmb::Layer::setText(lmb::TextSettings const&)
+lmb::Layer::setVectorMask(lmb::VectorPath, lmb::FillRule)
+lmb::Layer::size() const
+lmb::Layer::source[abi:cxx11]() const
+lmb::Layer::style() const
+lmb::Layer::tags[abi:cxx11]() const
+lmb::Layer::textCaret(int) const
+lmb::Layer::textIndexAt(lmb::PointF) const
+lmb::Layer::textLength() const
+lmb::Layer::textLineEnd(int) const
+lmb::Layer::textLineStart(int) const
+lmb::Layer::textRangeRects(int, int) const
+lmb::Layer::textSettings() const
+lmb::Layer::transformChanged()
+lmb::Layer::unlockMaskPixels(lmb::Rect)
+lmb::Layer::unlockPixels(lmb::Rect)
+lmb::Layer::updateDeepRequest()
+lmb::Layer::vectorMask() const
+lmb::Layer::wantsDeep() const
+lmb::Layer::~Layer()
+lmb::LayerTransform::LayerTransform(lmb::Layer&)
+lmb::LayerTransform::bounds() const
+lmb::LayerTransform::isIdentity() const
+lmb::LayerTransform::mapFromDocument(lmb::PointF) const
+lmb::LayerTransform::mapToDocument(lmb::PointF) const
+lmb::LayerTransform::matrix() const
+lmb::LayerTransform::moveBy(double, double)
+lmb::LayerTransform::reset()
+lmb::LayerTransform::resizeTo(double, double)
+lmb::LayerTransform::setSettings(lmb::TransformSettings const&)
+lmb::LayerTransform::settings() const
+lmb::Layers::add()
+lmb::Layers::addGroup(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Layers::addLayered(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >*)
+lmb::Layers::clear()
+lmb::Layers::count() const
+lmb::Layers::empty() const
+lmb::Layers::find(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Layers::findByTag(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Layers::indexOf(lmb::Layer const&) const
+lmb::Layers::insert(unsigned long)
+lmb::Layers::insertGroup(unsigned long, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Layers::insertNew(unsigned long, bool, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::Layers::move(unsigned long, unsigned long)
+lmb::Layers::moveDown(unsigned long)
+lmb::Layers::moveUp(unsigned long)
+lmb::Layers::notifyRemoved(lmb::Layer&)
+lmb::Layers::operator[](unsigned long)
+lmb::Layers::operator[](unsigned long) const
+lmb::Layers::owner() const
+lmb::Layers::remove(unsigned long)
+lmb::Layers::~Layers()
+lmb::LoupeMediaBox::LoupeMediaBox()
+lmb::LoupeMediaBox::composite(bool) const
+lmb::LoupeMediaBox::compositeOf(lmb::Layer const&, bool) const
+lmb::LoupeMediaBox::contentSize() const
+lmb::LoupeMediaBox::cursor() const
+lmb::LoupeMediaBox::devicePixelRatio() const
+lmb::LoupeMediaBox::displayProfile() const
+lmb::LoupeMediaBox::enterFullscreen()
+lmb::LoupeMediaBox::exitFullscreen()
+lmb::LoupeMediaBox::hideMinimap()
+lmb::LoupeMediaBox::isSynced() const
+lmb::LoupeMediaBox::messages() const
+lmb::LoupeMediaBox::needsTick() const
+lmb::LoupeMediaBox::processDockFocus(lmb::DockSide, bool)
+lmb::LoupeMediaBox::processDockHover(lmb::DockSide, bool)
+lmb::LoupeMediaBox::processFocusIn(lmb::FocusReason)
+lmb::LoupeMediaBox::processFocusOut()
+lmb::LoupeMediaBox::processKeyPress(lmb::KeyEvent const&)
+lmb::LoupeMediaBox::processKeyRelease(lmb::KeyEvent const&)
+lmb::LoupeMediaBox::processMouseDoubleClick(lmb::MouseEvent const&)
+lmb::LoupeMediaBox::processMouseLeave()
+lmb::LoupeMediaBox::processMouseMove(lmb::MouseEvent const&)
+lmb::LoupeMediaBox::processMousePress(lmb::MouseEvent const&)
+lmb::LoupeMediaBox::processMouseRelease(lmb::MouseEvent const&)
+lmb::LoupeMediaBox::processTextInput(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::LoupeMediaBox::processWheel(lmb::WheelEvent const&)
+lmb::LoupeMediaBox::render(lmb::RenderTarget const&) const
+lmb::LoupeMediaBox::renderToImage() const
+lmb::LoupeMediaBox::requestTick()
+lmb::LoupeMediaBox::requestUpdate()
+lmb::LoupeMediaBox::save(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::ISaveOptions const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::LoupeMediaBox::save(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::LoupeMediaBox::saveAnimation(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::AnimationRange const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::LoupeMediaBox::saveAnimation(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::ISaveOptions const&, lmb::AnimationRange const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::LoupeMediaBox::setDevicePixelRatio(double)
+lmb::LoupeMediaBox::setDisplayProfile(lmb::ColorProfile const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*)
+lmb::LoupeMediaBox::setViewportSize(lmb::Size)
+lmb::LoupeMediaBox::showMinimap()
+lmb::LoupeMediaBox::syncWith(lmb::LoupeMediaBox&)
+lmb::LoupeMediaBox::syncedBoxes() const
+lmb::LoupeMediaBox::tick()
+lmb::LoupeMediaBox::toggleFullscreen()
+lmb::LoupeMediaBox::toggleMinimap()
+lmb::LoupeMediaBox::unsync()
+lmb::LoupeMediaBox::viewportSize() const
+lmb::LoupeMediaBox::wantsKey(lmb::KeyEvent const&) const
+lmb::LoupeMediaBox::~LoupeMediaBox()
+lmb::Marker::color() const
+lmb::Marker::index() const
+lmb::Marker::moveTo(double, double)
+lmb::Markers::add(double, double)
+lmb::Markers::count() const
+lmb::Markers::enterMarkerMode()
+lmb::Markers::exitMarkerMode()
+lmb::Markers::markerModeActive() const
+lmb::Markers::nearest(double, double, double) const
+lmb::Markers::operator[](unsigned long)
+lmb::Markers::operator[](unsigned long) const
+lmb::Markers::remove(unsigned long)
+lmb::Markers::removeAll()
+lmb::Markers::removeNear(double, double, double)
+lmb::Minimap::isShown() const
+lmb::Overlay::clear()
+lmb::Overlay::restartBlink()
+lmb::Overlay::setImage(lmb::Image const&, lmb::RectF)
+lmb::Overlay::setPath(lmb::VectorPath const&)
+lmb::Overlay::setText(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::PointF, double)
+lmb::Overlay::~Overlay()
+lmb::Overlays::add()
+lmb::Overlays::clear()
+lmb::Overlays::count() const
+lmb::Overlays::operator[](unsigned long)
+lmb::Overlays::remove(lmb::Overlay const&)
+lmb::Painter::Painter(lmb::RenderTarget const&, double, double, double)
+lmb::Painter::fill(lmb::VectorPath const&, lmb::Color)
+lmb::Painter::fillGradient(lmb::VectorPath const&, lmb::Color, lmb::Color, double, double)
+lmb::Painter::stroke(lmb::VectorPath const&, double, lmb::Color, bool)
+lmb::Painter::strokeText(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, double, double, double, double, lmb::Color)
+lmb::Painter::text(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, double, double, double, lmb::Color)
+lmb::Painter::textWidth(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, double)
+lmb::Painter::~Painter()
+lmb::PngSaveOptions::animationWriter(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::Size, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::PngSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::PnmSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::QoiSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::Shortcut::Shortcut(lmb::KeyCombo)
+lmb::Shortcut::Shortcut(std::initializer_list<lmb::KeyCombo>)
+lmb::Shortcut::Shortcut(std::vector<lmb::KeyCombo, std::allocator<lmb::KeyCombo> >)
+lmb::Shortcut::contains(lmb::KeyCombo) const
+lmb::TgaSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::TiffSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::VectorPath::addEllipse(lmb::RectF const&)
+lmb::VectorPath::addPolygon(std::vector<lmb::PointF, std::allocator<lmb::PointF> > const&)
+lmb::VectorPath::addRect(lmb::RectF const&)
+lmb::VectorPath::addRoundedRect(lmb::RectF const&, double)
+lmb::VectorPath::bounds() const
+lmb::VectorPath::close()
+lmb::VectorPath::cubicTo(double, double, double, double, double, double)
+lmb::VectorPath::lineTo(double, double)
+lmb::VectorPath::moveTo(double, double)
+lmb::VectorPath::quadTo(double, double, double, double)
+lmb::VectorPath::toPolygons(double) const
+lmb::WebpSaveOptions::animationWriter(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::Size, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::WebpSaveOptions::save(lmb::Image const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*) const
+lmb::Zoom::centerOn(lmb::PointF)
+lmb::Zoom::enterPanMode()
+lmb::Zoom::enterZoomMode()
+lmb::Zoom::exitPanMode()
+lmb::Zoom::exitZoomMode()
+lmb::Zoom::imageToWidget(lmb::PointF) const
+lmb::Zoom::panBy(double, double)
+lmb::Zoom::panModeActive() const
+lmb::Zoom::visibleImageRect() const
+lmb::Zoom::widgetToImage(lmb::PointF) const
+lmb::Zoom::zoomAt(lmb::PointF, double)
+lmb::Zoom::zoomFill()
+lmb::Zoom::zoomFit()
+lmb::Zoom::zoomIn()
+lmb::Zoom::zoomModeActive() const
+lmb::Zoom::zoomOriginal()
+lmb::Zoom::zoomOut()
+lmb::Zoom::zoomTo(double)
+lmb::availableFontFamilies[abi:cxx11]()
+lmb::blendModeName(lmb::BlendMode)
+lmb::contourPresets[abi:cxx11]()
+lmb::decodeLimits()
+lmb::defaultPattern()
+lmb::ffmpegVersion[abi:cxx11]()
+lmb::gradientPresets[abi:cxx11]()
+lmb::hotkeyActionName(lmb::HotkeyAction)
+lmb::imageLoaders()
+lmb::layerStyleFromJson(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, lmb::LayerStyle&, std::vector<std::shared_ptr<lmb::Image const>, std::allocator<std::shared_ptr<lmb::Image const> > > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*)
+lmb::layerStylePattern(lmb::LayerStyle const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::layerStyleSchema()
+lmb::layerStyleSchemaJson[abi:cxx11]()
+lmb::layerStyleToJson[abi:cxx11](lmb::LayerStyle const&, std::vector<std::shared_ptr<lmb::Image const>, std::allocator<std::shared_ptr<lmb::Image const> > >*)
+lmb::layerStyleValue(lmb::LayerStyle const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::operator==(lmb::ColorProfile const&, lmb::ColorProfile const&)
+lmb::patternPresets[abi:cxx11]()
+lmb::registerImageLoader(std::shared_ptr<lmb::IImageLoader>)
+lmb::resetImageLoaders()
+lmb::setDecodeLimits(lmb::DecodeLimits const&)
+lmb::setLayerStylePattern(lmb::LayerStyle&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::shared_ptr<lmb::Image const>)
+lmb::setLayerStyleValue(lmb::LayerStyle&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb::unregisterImageLoader(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+lmb_box_create
+lmb_box_cursor
+lmb_box_destroy
+lmb_box_dock_focus
+lmb_box_dock_hover
+lmb_box_focus_in
+lmb_box_focus_out
+lmb_box_get_color
+lmb_box_get_content_size
+lmb_box_get_device_pixel_ratio
+lmb_box_get_display_profile
+lmb_box_get_int
+lmb_box_get_message
+lmb_box_get_viewport_size
+lmb_box_key_press
+lmb_box_key_release
+lmb_box_message_count
+lmb_box_mouse_double_click
+lmb_box_mouse_leave
+lmb_box_mouse_move
+lmb_box_mouse_press
+lmb_box_mouse_release
+lmb_box_needs_tick
+lmb_box_render
+lmb_box_render_composite
+lmb_box_render_rgb
+lmb_box_request_tick
+lmb_box_request_update
+lmb_box_save
+lmb_box_save_animation
+lmb_box_save_ex
+lmb_box_save_png
+lmb_box_set_color
+lmb_box_set_device_pixel_ratio
+lmb_box_set_display_profile
+lmb_box_set_draw_overlay_callback
+lmb_box_set_event_callback
+lmb_box_set_int
+lmb_box_set_viewport_size
+lmb_box_sync_with
+lmb_box_synced_box
+lmb_box_synced_count
+lmb_box_text_input
+lmb_box_tick
+lmb_box_unsync
+lmb_box_wants_key
+lmb_box_wheel
+lmb_c_api_version
+lmb_color_profile_builtin
+lmb_color_profile_description
+lmb_color_profile_info
+lmb_control_panel_is_custom
+lmb_control_panel_set_custom
+lmb_convert_colors
+lmb_dock_geometry
+lmb_dock_get_double
+lmb_dock_get_int
+lmb_dock_hide
+lmb_dock_set_double
+lmb_dock_set_int
+lmb_dock_show
+lmb_dock_toggle
+lmb_docks_free_area
+lmb_docks_get_all_hidden
+lmb_docks_hide_all
+lmb_docks_set_all_hidden
+lmb_docks_toggle_all
+lmb_document_description
+lmb_document_get_channels
+lmb_document_get_color_profile
+lmb_document_get_global_light
+lmb_document_get_name
+lmb_document_get_size
+lmb_document_is_automatic
+lmb_document_load
+lmb_document_load_description
+lmb_document_reset
+lmb_document_revision
+lmb_document_save
+lmb_document_set_channels
+lmb_document_set_color_profile
+lmb_document_set_global_light
+lmb_document_set_height
+lmb_document_set_name
+lmb_document_set_width
+lmb_document_turn
+lmb_editing_get_double
+lmb_editing_get_grid_color
+lmb_editing_get_int
+lmb_editing_get_text_cursor
+lmb_editing_get_text_cursor_in_widget
+lmb_editing_set_brush_stamp
+lmb_editing_set_double
+lmb_editing_set_grid_color
+lmb_editing_set_int
+lmb_editing_set_text_cursor
+lmb_ffmpeg_version
+lmb_font_families
+lmb_get_decode_limits
+lmb_hotkeys_action_for
+lmb_hotkeys_clear
+lmb_hotkeys_conflict_count
+lmb_hotkeys_get
+lmb_hotkeys_get_conflict
+lmb_hotkeys_get_double
+lmb_hotkeys_get_int
+lmb_hotkeys_reset
+lmb_hotkeys_set
+lmb_hotkeys_set_double
+lmb_hotkeys_set_int
+lmb_hotkeys_trigger
+lmb_image_data
+lmb_image_free
+lmb_image_height
+lmb_image_load
+lmb_image_loader_count
+lmb_image_loader_name
+lmb_image_sink_add_frame
+lmb_image_sink_set_error
+lmb_image_sink_set_pixels
+lmb_image_width
+lmb_layer_add_tag
+lmb_layer_adjustments_active
+lmb_layer_clear_image
+lmb_layer_clear_mask
+lmb_layer_clear_vector_mask
+lmb_layer_copy_image
+lmb_layer_copy_region
+lmb_layer_get_adjustment
+lmb_layer_get_blend_mode
+lmb_layer_get_blend_scope
+lmb_layer_get_color_managed
+lmb_layer_get_color_profile
+lmb_layer_get_delay
+lmb_layer_get_edit_locked
+lmb_layer_get_error
+lmb_layer_get_image_size
+lmb_layer_get_mask_enabled
+lmb_layer_get_mask_inverted
+lmb_layer_get_media_duration
+lmb_layer_get_name
+lmb_layer_get_opacity
+lmb_layer_get_path
+lmb_layer_get_rotation
+lmb_layer_get_size
+lmb_layer_get_style_json
+lmb_layer_get_style_pattern
+lmb_layer_get_tag
+lmb_layer_get_text
+lmb_layer_get_text_font_family
+lmb_layer_get_text_settings
+lmb_layer_get_transform
+lmb_layer_get_visible
+lmb_layer_get_volume
+lmb_layer_has_error
+lmb_layer_has_mask
+lmb_layer_has_tag
+lmb_layer_has_vector_mask
+lmb_layer_is_group
+lmb_layer_is_hardware_decoded
+lmb_layer_is_media
+lmb_layer_is_still_enhanced
+lmb_layer_is_text
+lmb_layer_load
+lmb_layer_load_from_memory
+lmb_layer_load_page
+lmb_layer_lock_mask_pixels
+lmb_layer_lock_pixels
+lmb_layer_map_transform
+lmb_layer_move_to
+lmb_layer_page
+lmb_layer_parent
+lmb_layer_paste_region
+lmb_layer_pixels_modified
+lmb_layer_remove_tag
+lmb_layer_reset_adjustments
+lmb_layer_reset_transform
+lmb_layer_save
+lmb_layer_save_ex
+lmb_layer_set_adjustment
+lmb_layer_set_blend_mode
+lmb_layer_set_blend_scope
+lmb_layer_set_color_managed
+lmb_layer_set_color_profile
+lmb_layer_set_delay
+lmb_layer_set_edit_locked
+lmb_layer_set_image
+lmb_layer_set_mask
+lmb_layer_set_mask_enabled
+lmb_layer_set_mask_inverted
+lmb_layer_set_name
+lmb_layer_set_opacity
+lmb_layer_set_rotation
+lmb_layer_set_style_json
+lmb_layer_set_text
+lmb_layer_set_transform
+lmb_layer_set_vector_mask
+lmb_layer_set_visible
+lmb_layer_set_volume
+lmb_layer_style_default_json
+lmb_layer_style_schema_json
+lmb_layer_tag_count
+lmb_layer_text_caret
+lmb_layer_text_index_at
+lmb_layer_text_length
+lmb_layer_text_line_end
+lmb_layer_text_line_start
+lmb_layer_text_range_rects
+lmb_layer_transform_bounds
+lmb_layer_unlock_mask_pixels
+lmb_layer_unlock_pixels
+lmb_layers_add
+lmb_layers_add_group
+lmb_layers_at
+lmb_layers_clear
+lmb_layers_count
+lmb_layers_find
+lmb_layers_index_of
+lmb_layers_insert
+lmb_layers_move
+lmb_layers_remove
+lmb_markers_add
+lmb_markers_color_of
+lmb_markers_count
+lmb_markers_enter_mode
+lmb_markers_exit_mode
+lmb_markers_get
+lmb_markers_get_color
+lmb_markers_get_color_sequence
+lmb_markers_get_double
+lmb_markers_get_int
+lmb_markers_mode_active
+lmb_markers_move
+lmb_markers_nearest
+lmb_markers_remove
+lmb_markers_remove_all
+lmb_markers_remove_near
+lmb_markers_set_color
+lmb_markers_set_color_sequence
+lmb_markers_set_double
+lmb_markers_set_int
+lmb_minimap_get_double
+lmb_minimap_get_int
+lmb_minimap_set_double
+lmb_minimap_set_int
+lmb_overlay_clear
+lmb_overlay_get_color
+lmb_overlay_get_double
+lmb_overlay_get_int
+lmb_overlay_restart_blink
+lmb_overlay_set_color
+lmb_overlay_set_double
+lmb_overlay_set_image
+lmb_overlay_set_int
+lmb_overlay_set_path
+lmb_overlay_set_text
+lmb_overlays_add
+lmb_overlays_clear
+lmb_overlays_count
+lmb_overlays_remove
+lmb_page_count
+lmb_painter_create
+lmb_painter_destroy
+lmb_painter_fill_gradient_path
+lmb_painter_fill_path
+lmb_painter_fill_rounded_rect
+lmb_painter_stroke_path
+lmb_painter_stroke_text
+lmb_painter_text
+lmb_painter_text_width
+lmb_playback_add_time_range
+lmb_playback_clear_time_ranges
+lmb_playback_do
+lmb_playback_get_double
+lmb_playback_get_int
+lmb_playback_get_time_range
+lmb_playback_mark_time_range_end
+lmb_playback_mark_time_range_start
+lmb_playback_provide_still
+lmb_playback_remove_selected_time_range
+lmb_playback_remove_time_range
+lmb_playback_select_next_time_range
+lmb_playback_select_prev_time_range
+lmb_playback_set_double
+lmb_playback_set_int
+lmb_playback_set_time_range
+lmb_playback_time_range_count
+lmb_register_image_loader
+lmb_register_paged_image_loader
+lmb_reset_image_loaders
+lmb_set_decode_limits
+lmb_stack_add_layered
+lmb_stack_at
+lmb_stack_count
+lmb_stack_find
+lmb_stack_find_by_tag
+lmb_stack_insert
+lmb_stack_move
+lmb_stack_remove
+lmb_still_event_copy_result
+lmb_still_event_info
+lmb_still_event_set_result
+lmb_sync_get_int
+lmb_sync_set_int
+lmb_text_settings_init
+lmb_unregister_image_loader
+lmb_version
+lmb_zoom_center_on
+lmb_zoom_do
+lmb_zoom_get_double
+lmb_zoom_get_int
+lmb_zoom_image_to_widget
+lmb_zoom_pan_by
+lmb_zoom_set_double
+lmb_zoom_set_int
+lmb_zoom_visible_image_rect
+lmb_zoom_widget_to_image
+lmb_zoom_zoom_at
+lmb_zoom_zoom_to
+typeinfo for lmb::BmpSaveOptions
+typeinfo for lmb::GifSaveOptions
+typeinfo for lmb::IAnimationWriter
+typeinfo for lmb::IControlPanel
+typeinfo for lmb::IImageLoader
+typeinfo for lmb::ISaveOptions
+typeinfo for lmb::IcoSaveOptions
+typeinfo for lmb::JpegSaveOptions
+typeinfo for lmb::PngSaveOptions
+typeinfo for lmb::PnmSaveOptions
+typeinfo for lmb::QoiSaveOptions
+typeinfo for lmb::TgaSaveOptions
+typeinfo for lmb::TiffSaveOptions
+typeinfo for lmb::WebpSaveOptions
+typeinfo name for lmb::BmpSaveOptions
+typeinfo name for lmb::GifSaveOptions
+typeinfo name for lmb::IAnimationWriter
+typeinfo name for lmb::IControlPanel
+typeinfo name for lmb::IImageLoader
+typeinfo name for lmb::ISaveOptions
+typeinfo name for lmb::IcoSaveOptions
+typeinfo name for lmb::JpegSaveOptions
+typeinfo name for lmb::PngSaveOptions
+typeinfo name for lmb::PnmSaveOptions
+typeinfo name for lmb::QoiSaveOptions
+typeinfo name for lmb::TgaSaveOptions
+typeinfo name for lmb::TiffSaveOptions
+typeinfo name for lmb::WebpSaveOptions
+vtable for lmb::BmpSaveOptions
+vtable for lmb::GifSaveOptions
+vtable for lmb::IAnimationWriter
+vtable for lmb::IControlPanel
+vtable for lmb::IImageLoader
+vtable for lmb::ISaveOptions
+vtable for lmb::IcoSaveOptions
+vtable for lmb::JpegSaveOptions
+vtable for lmb::PngSaveOptions
+vtable for lmb::PnmSaveOptions
+vtable for lmb::QoiSaveOptions
+vtable for lmb::TgaSaveOptions
+vtable for lmb::TiffSaveOptions
+vtable for lmb::WebpSaveOptions

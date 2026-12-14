@@ -1,0 +1,142 @@
+lmb::BmpSaveOptions
+  offset_to_top (0)
+  lmb::BmpSaveOptions RTTI
+  lmb::BmpSaveOptions::~BmpSaveOptions() [complete]
+  lmb::BmpSaveOptions::~BmpSaveOptions() [deleting]
+  std::string lmb::BmpSaveOptions::formatName() const
+  std::string lmb::BmpSaveOptions::fileExtension() const
+  bool lmb::BmpSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::ISaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::GifSaveOptions
+  offset_to_top (0)
+  lmb::GifSaveOptions RTTI
+  lmb::GifSaveOptions::~GifSaveOptions() [complete]
+  lmb::GifSaveOptions::~GifSaveOptions() [deleting]
+  std::string lmb::GifSaveOptions::formatName() const
+  std::string lmb::GifSaveOptions::fileExtension() const
+  bool lmb::GifSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::GifSaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::IAnimationWriter
+  offset_to_top (0)
+  lmb::IAnimationWriter RTTI
+  lmb::IAnimationWriter::~IAnimationWriter() [complete]
+  lmb::IAnimationWriter::~IAnimationWriter() [deleting]
+  bool lmb::IAnimationWriter::addFrame(const Image &, int, std::string *) [pure]
+  bool lmb::IAnimationWriter::finish(std::string *) [pure]
+lmb::IControlPanel
+  offset_to_top (0)
+  lmb::IControlPanel RTTI
+  lmb::IControlPanel::~IControlPanel() [complete]
+  lmb::IControlPanel::~IControlPanel() [deleting]
+  void lmb::IControlPanel::attach(LoupeMediaBox &)
+  void lmb::IControlPanel::detach()
+  bool lmb::IControlPanel::available() const [pure]
+  bool lmb::IControlPanel::shown() const [pure]
+  RectF lmb::IControlPanel::area() const [pure]
+  void lmb::IControlPanel::render(const RenderTarget &) [pure]
+  bool lmb::IControlPanel::mousePress(const MouseEvent &)
+  bool lmb::IControlPanel::mouseMove(const MouseEvent &, bool)
+  bool lmb::IControlPanel::mouseRelease(const MouseEvent &)
+  bool lmb::IControlPanel::wheel(const WheelEvent &)
+  void lmb::IControlPanel::mouseLeave()
+  bool lmb::IControlPanel::key(const KeyEvent &, bool)
+  bool lmb::IControlPanel::hasFocus() const
+  void lmb::IControlPanel::focusIn(FocusReason)
+  void lmb::IControlPanel::focusOut()
+  void lmb::IControlPanel::update(double)
+  bool lmb::IControlPanel::animating() const
+  void lmb::IControlPanel::timeChanged()
+  void lmb::IControlPanel::settingsChanged()
+lmb::IImageLoader
+  offset_to_top (0)
+  lmb::IImageLoader RTTI
+  lmb::IImageLoader::~IImageLoader() [complete]
+  lmb::IImageLoader::~IImageLoader() [deleting]
+  std::string lmb::IImageLoader::name() const [pure]
+  std::vector<std::string> lmb::IImageLoader::extensions() const
+  bool lmb::IImageLoader::canLoad(const std::uint8_t *, std::size_t) const [pure]
+  Image lmb::IImageLoader::load(const std::uint8_t *, std::size_t, std::string &) const [pure]
+  std::vector<ImageFrame> lmb::IImageLoader::loadFrames(const std::uint8_t *, std::size_t, std::string &) const
+  int lmb::IImageLoader::pageCount(const std::uint8_t *, std::size_t) const
+  Image lmb::IImageLoader::loadPage(const std::uint8_t *, std::size_t, int, std::string &) const
+lmb::ISaveOptions
+  offset_to_top (0)
+  lmb::ISaveOptions RTTI
+  lmb::ISaveOptions::~ISaveOptions() [complete]
+  lmb::ISaveOptions::~ISaveOptions() [deleting]
+  std::string lmb::ISaveOptions::formatName() const [pure]
+  std::string lmb::ISaveOptions::fileExtension() const [pure]
+  bool lmb::ISaveOptions::save(const Image &, const std::string &, std::string *) const [pure]
+  std::unique_ptr<IAnimationWriter> lmb::ISaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::IcoSaveOptions
+  offset_to_top (0)
+  lmb::IcoSaveOptions RTTI
+  lmb::IcoSaveOptions::~IcoSaveOptions() [complete]
+  lmb::IcoSaveOptions::~IcoSaveOptions() [deleting]
+  std::string lmb::IcoSaveOptions::formatName() const
+  std::string lmb::IcoSaveOptions::fileExtension() const
+  bool lmb::IcoSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::ISaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::JpegSaveOptions
+  offset_to_top (0)
+  lmb::JpegSaveOptions RTTI
+  lmb::JpegSaveOptions::~JpegSaveOptions() [complete]
+  lmb::JpegSaveOptions::~JpegSaveOptions() [deleting]
+  std::string lmb::JpegSaveOptions::formatName() const
+  std::string lmb::JpegSaveOptions::fileExtension() const
+  bool lmb::JpegSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::ISaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::PngSaveOptions
+  offset_to_top (0)
+  lmb::PngSaveOptions RTTI
+  lmb::PngSaveOptions::~PngSaveOptions() [complete]
+  lmb::PngSaveOptions::~PngSaveOptions() [deleting]
+  std::string lmb::PngSaveOptions::formatName() const
+  std::string lmb::PngSaveOptions::fileExtension() const
+  bool lmb::PngSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::PngSaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::PnmSaveOptions
+  offset_to_top (0)
+  lmb::PnmSaveOptions RTTI
+  lmb::PnmSaveOptions::~PnmSaveOptions() [complete]
+  lmb::PnmSaveOptions::~PnmSaveOptions() [deleting]
+  std::string lmb::PnmSaveOptions::formatName() const
+  std::string lmb::PnmSaveOptions::fileExtension() const
+  bool lmb::PnmSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::ISaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::QoiSaveOptions
+  offset_to_top (0)
+  lmb::QoiSaveOptions RTTI
+  lmb::QoiSaveOptions::~QoiSaveOptions() [complete]
+  lmb::QoiSaveOptions::~QoiSaveOptions() [deleting]
+  std::string lmb::QoiSaveOptions::formatName() const
+  std::string lmb::QoiSaveOptions::fileExtension() const
+  bool lmb::QoiSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::ISaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::TgaSaveOptions
+  offset_to_top (0)
+  lmb::TgaSaveOptions RTTI
+  lmb::TgaSaveOptions::~TgaSaveOptions() [complete]
+  lmb::TgaSaveOptions::~TgaSaveOptions() [deleting]
+  std::string lmb::TgaSaveOptions::formatName() const
+  std::string lmb::TgaSaveOptions::fileExtension() const
+  bool lmb::TgaSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::ISaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::TiffSaveOptions
+  offset_to_top (0)
+  lmb::TiffSaveOptions RTTI
+  lmb::TiffSaveOptions::~TiffSaveOptions() [complete]
+  lmb::TiffSaveOptions::~TiffSaveOptions() [deleting]
+  std::string lmb::TiffSaveOptions::formatName() const
+  std::string lmb::TiffSaveOptions::fileExtension() const
+  bool lmb::TiffSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::ISaveOptions::animationWriter(const std::string &, Size, std::string *) const
+lmb::WebpSaveOptions
+  offset_to_top (0)
+  lmb::WebpSaveOptions RTTI
+  lmb::WebpSaveOptions::~WebpSaveOptions() [complete]
+  lmb::WebpSaveOptions::~WebpSaveOptions() [deleting]
+  std::string lmb::WebpSaveOptions::formatName() const
+  std::string lmb::WebpSaveOptions::fileExtension() const
+  bool lmb::WebpSaveOptions::save(const Image &, const std::string &, std::string *) const
+  std::unique_ptr<IAnimationWriter> lmb::WebpSaveOptions::animationWriter(const std::string &, Size, std::string *) const

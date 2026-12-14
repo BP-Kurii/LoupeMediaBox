@@ -2,7 +2,7 @@
 """Writes docs/events.md, the list of all LoupeMediaBox events, from the sources.
 
 The core header (core/include/lmb/loupe_media_box.h) is the master: every
-`Signal<...> onX;` member is an event. For each one the script looks up the
+`Signal<...>& onX;` member is an event. For each one the script looks up the
 C event id (LMB_EVENT_* in c_api.h and its field comment), the Qt6 widget
 signal, the Python Signal and the .NET event, and checks the events the spec
 names. `--check` fails when docs/events.md is out of date or a binding misses
@@ -37,7 +37,7 @@ NET_CALLBACK = {"onDrawOverlay": "DrawOverlay (callback property)"}
 def core_events():
     events = []
     for line in CORE.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\s*Signal<(.*)>\s+(on[A-Za-z]+);\s*(?://\s*(.*))?$", line)
+        m = re.match(r"\s*Signal<(.*)>&?\s+(on[A-Za-z]+);\s*(?://\s*(.*))?$", line)
         if m:
             events.append((m.group(2), m.group(1).strip(), (m.group(3) or "").strip()))
     return events

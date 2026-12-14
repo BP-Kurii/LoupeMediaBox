@@ -48,6 +48,7 @@ public:
     // .png, .bmp, .jpg/.jpeg, .gif, .tif/.tiff, .webp, .tga, .ico, .ppm/.pgm/.pbm/.pnm/.pam, .qoi
     // -> the matching options class. nullptr if unknown.
     static std::unique_ptr<ISaveOptions> forPath(const std::string& path);
+    Reserved<16> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // PNG with the own deflate encoder. Writes 8-bit RGB when the image is fully
@@ -65,6 +66,7 @@ public:
     bool save(const Image& image, const std::string& path, std::string* error = nullptr) const override;
     // APNG: RGBA frames that store the changed rectangle (blend "source": exact, transparency too).
     std::unique_ptr<IAnimationWriter> animationWriter(const std::string& path, Size size, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // Windows bitmap: 24-bit when opaque (or keepAlpha is false), otherwise
@@ -76,6 +78,7 @@ public:
     std::string formatName() const override { return "BMP"; }
     std::string fileExtension() const override { return ".bmp"; }
     bool save(const Image& image, const std::string& path, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // GIF: up to 256 colors. Images with more colors are reduced by median cut,
@@ -92,6 +95,7 @@ public:
     // Animated GIF: durations rounded to 1/100 s without drift; opaque frames store only what
     // changed, identical frames are merged; alpha < 128 becomes transparent.
     std::unique_ptr<IAnimationWriter> animationWriter(const std::string& path, Size size, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // WebP: lossy (VP8, like libwebp's quality scale; transparency goes into a
@@ -109,6 +113,7 @@ public:
     bool save(const Image& image, const std::string& path, std::string* error = nullptr) const override;
     // Animated WebP: frames store the changed rectangle (even offsets, no blending: exact with lossless).
     std::unique_ptr<IAnimationWriter> animationWriter(const std::string& path, Size size, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 enum class TiffCompression : std::uint8_t { None, Lzw, Deflate, PackBits };
@@ -122,6 +127,7 @@ public:
     std::string formatName() const override { return "TIFF"; }
     std::string fileExtension() const override { return ".tif"; }
     bool save(const Image& image, const std::string& path, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 enum class ChromaSubsampling : std::uint8_t { Yuv444, Yuv422, Yuv420 };
@@ -140,6 +146,7 @@ public:
     std::string formatName() const override { return "JPEG"; }
     std::string fileExtension() const override { return ".jpg"; }
     bool save(const Image& image, const std::string& path, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // Truevision TGA: 24-bit, or 32-bit with alpha; top-left origin, TGA 2.0 footer.
@@ -151,6 +158,7 @@ public:
     std::string formatName() const override { return "TGA"; }
     std::string fileExtension() const override { return ".tga"; }
     bool save(const Image& image, const std::string& path, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // Windows icon with one PNG entry. The image must be at most 256x256 pixels.
@@ -165,6 +173,7 @@ public:
     std::string formatName() const override { return "ICO"; }
     std::string fileExtension() const override { return ".ico"; }
     bool save(const Image& image, const std::string& path, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // Netpbm: PGM (P5) or PPM (P6), or PAM (P7) when the image has transparency
@@ -177,6 +186,7 @@ public:
     std::string formatName() const override { return "PNM"; }
     std::string fileExtension() const override { return ".pnm"; }
     bool save(const Image& image, const std::string& path, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // QOI ("Quite OK Image"): lossless, very fast. RGB or RGBA.
@@ -185,6 +195,7 @@ public:
     std::string formatName() const override { return "QOI"; }
     std::string fileExtension() const override { return ".qoi"; }
     bool save(const Image& image, const std::string& path, std::string* error = nullptr) const override;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 } // namespace lmb

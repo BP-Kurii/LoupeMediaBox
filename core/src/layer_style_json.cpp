@@ -205,6 +205,12 @@ struct Reader {
     static Color col(const Json& o, const char* k, Color v) { return colorOf(o[k], v); }
 
     static void contour(const Json& j, Contour& c) {
+        if (j.isString()) { // a preset by name (unknown: unchanged)
+            for (const auto& [n, preset] : contourPresets())
+                if (n == j.toString())
+                    c = preset;
+            return;
+        }
         if (!j.isArray())
             return;
         c.points.clear();
@@ -215,6 +221,12 @@ struct Reader {
             c = Contour::linear();
     }
     static void gradient(const Json& j, Gradient& g) {
+        if (j.isString()) { // a preset by name (unknown: unchanged)
+            for (const auto& [n, preset] : gradientPresets())
+                if (n == j.toString())
+                    g = preset;
+            return;
+        }
         if (!j.isArray())
             return;
         g.stops.clear();
@@ -592,19 +604,19 @@ std::vector<LayerStyleSection> layerStyleSchema() {
          "moreStrokes"},
     };
     auto out = [](const FieldDef& f) {
-        LayerStyleField o{f.key, f.type, f.label, f.min, f.max, f.step, {}};
+        LayerStyleField o{f.key, f.type, f.label, f.min, f.max, f.step, {}, {}};
         for (const char* opt : f.options)
             o.options.emplace_back(opt);
         return o;
     };
     std::vector<LayerStyleSection> result;
-    LayerStyleSection general{"", "Blending Options", "", {}};
+    LayerStyleSection general{"", "Blending Options", "", {}, {}};
     for (const FieldDef& f : {FieldDef{"enabled", "bool", "Effects On"}, pct("fillOpacity", "Fill Opacity"),
                               FieldDef{"layerMaskHidesEffects", "bool", "Layer Mask Hides Effects"}})
         general.fields.push_back(out(f));
     result.push_back(std::move(general));
     for (const Section& sec : sections) {
-        LayerStyleSection o{sec.key, sec.label, sec.more, {}};
+        LayerStyleSection o{sec.key, sec.label, sec.more, {}, {}};
         for (const FieldDef& f : sec.fields)
             o.fields.push_back(out(f));
         result.push_back(std::move(o));

@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/lmb/designer">
+    <file>loupe_media_box.png</file>
+  </qresource>
+</RCC>

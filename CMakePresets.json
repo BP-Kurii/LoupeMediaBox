@@ -56,9 +56,15 @@
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "linux-arm64-cross",
+      "displayName": "Linux ARM64 (cross build with aarch64-linux-gnu, tests run with qemu)",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-aarch64.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
       "name": "windows-msvc",
-      "displayName": "Windows MSVC (on a real Windows machine)",
-      "generator": "Visual Studio 17 2022",
+      "displayName": "Windows MSVC (on a real Windows machine; the newest Visual Studio found)",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "architecture": "x64"
     }
@@ -69,6 +75,7 @@
     { "name": "linux-asan",    "configurePreset": "linux-asan" },
     { "name": "linux-fuzz",    "configurePreset": "linux-fuzz", "targets": ["lmb_fuzz", "lmb_fuzz_replay"] },
     { "name": "windows-cross", "configurePreset": "windows-cross" },
+    { "name": "linux-arm64-cross", "configurePreset": "linux-arm64-cross" },
     { "name": "windows-msvc",  "configurePreset": "windows-msvc", "configuration": "Release" }
   ],
   "testPresets": [
@@ -76,6 +83,7 @@
     { "name": "linux-release", "configurePreset": "linux-release", "output": { "outputOnFailure": true } },
     { "name": "linux-asan",    "configurePreset": "linux-asan",    "output": { "outputOnFailure": true } },
     { "name": "windows-cross", "configurePreset": "windows-cross", "output": { "outputOnFailure": true } },
+    { "name": "linux-arm64-cross", "configurePreset": "linux-arm64-cross", "output": { "outputOnFailure": true } },
     { "name": "windows-msvc",  "configurePreset": "windows-msvc",  "configuration": "Release", "output": { "outputOnFailure": true } }
   ]
 }

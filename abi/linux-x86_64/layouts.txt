@@ -1,0 +1,922 @@
+lmb::AdjustmentSettings sizeof=328 align=8
+  0 | double brightness
+  8 | double contrast
+  16 | double gamma
+  24 | double saturation
+  32 | double hue
+  40 | double sharpen
+  48 | double sharpenRadius
+  56 | double grainVariance
+  64 | double deblock
+  72 | double dering
+  80 | double deband
+  88 | double denoiseLumaSpatial
+  96 | double denoiseLumaTemporal
+  104 | double denoiseChromaSpatial
+  112 | double denoiseChromaTemporal
+  120 | double antiFlicker
+  128 | double shadows
+  136 | double highlights
+  144 | double shadowRadius
+  152 | double deblur
+  160 | double deblurRadius
+  168 | double motionDeblur
+  176 | double motionDeblurShutter
+  184 | _Bool repairBlocks
+  185 | _Bool threshold
+  192 | double thresholdLevel
+  200 | struct lmb::Reserved<128> reserved
+lmb::Adjustments sizeof=1736 align=8
+  0 | class lmb::Property<_Bool> enabled
+  64 | class lmb::Property<double> brightness
+  128 | class lmb::Property<double> contrast
+  192 | class lmb::Property<double> gamma
+  256 | class lmb::Property<double> saturation
+  320 | class lmb::Property<double> hue
+  384 | class lmb::Property<double> sharpen
+  448 | class lmb::Property<double> sharpenRadius
+  512 | class lmb::Property<double> grainVariance
+  576 | class lmb::Property<double> deblock
+  640 | class lmb::Property<double> dering
+  704 | class lmb::Property<double> deband
+  768 | class lmb::Property<double> denoiseLumaSpatial
+  832 | class lmb::Property<double> denoiseLumaTemporal
+  896 | class lmb::Property<double> denoiseChromaSpatial
+  960 | class lmb::Property<double> denoiseChromaTemporal
+  1024 | class lmb::Property<double> antiFlicker
+  1088 | class lmb::Property<double> shadows
+  1152 | class lmb::Property<double> highlights
+  1216 | class lmb::Property<double> shadowRadius
+  1280 | class lmb::Property<double> deblur
+  1344 | class lmb::Property<double> deblurRadius
+  1408 | class lmb::Property<double> motionDeblur
+  1472 | class lmb::Property<double> motionDeblurShutter
+  1536 | class lmb::Property<_Bool> repairBlocks
+  1600 | class lmb::Property<_Bool> threshold
+  1664 | class lmb::Property<double> thresholdLevel
+  1728 | Layer & layer_
+lmb::Affine sizeof=48 align=8
+  0 | double a
+  8 | double b
+  16 | double c
+  24 | double d
+  32 | double e
+  40 | double f
+lmb::AnimationRange sizeof=40 align=8
+  0 | double start
+  8 | double end
+  16 | double frameRate
+  24 | struct lmb::Reserved<16> reserved
+lmb::BevelEffect sizeof=304 align=8
+  0 | _Bool enabled
+  1 | BevelStyle style
+  2 | BevelTechnique technique
+  8 | double depth
+  16 | BevelDirection direction
+  24 | double size
+  32 | double soften
+  40 | double angle
+  48 | double altitude
+  56 | _Bool useGlobalLight
+  64 | struct lmb::Contour glossContour
+  88 | _Bool glossAntiAliased
+  89 | BlendMode highlightMode
+  90 | struct lmb::Color highlightColor
+  96 | double highlightOpacity
+  104 | BlendMode shadowMode
+  105 | struct lmb::Color shadowColor
+  112 | double shadowOpacity
+  120 | _Bool contourEnabled
+  128 | struct lmb::Contour contour
+  152 | _Bool contourAntiAliased
+  160 | double contourRange
+  168 | _Bool textureEnabled
+  176 | struct lmb::PatternFill texture
+  256 | double textureDepth
+  264 | _Bool textureInvert
+  272 | struct lmb::Reserved<32> reserved
+lmb::BmpSaveOptions sizeof=72 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | _Bool keepAlpha
+  40 | struct lmb::Reserved<32> reserved
+lmb::Cancelable sizeof=1 align=1
+  0 | _Bool canceled_
+lmb::Color sizeof=4 align=1
+  0 | std::uint8_t r
+  1 | std::uint8_t g
+  2 | std::uint8_t b
+  3 | std::uint8_t a
+lmb::ColorOverlayEffect sizeof=48 align=8
+  0 | _Bool enabled
+  1 | BlendMode blendMode
+  2 | struct lmb::Color color
+  8 | double opacity
+  16 | struct lmb::Reserved<32> reserved
+lmb::ColorProfile sizeof=16 align=8
+  0 | class std::shared_ptr<const struct lmb::detail::IccProfile> d_
+lmb::Connection sizeof=24 align=8
+  0 | class std::weak_ptr<struct lmb::detail::SignalStateBase> state_
+  16 | std::uint64_t id_
+lmb::Contour sizeof=24 align=8
+  0 | class std::vector<struct lmb::PointF> points
+lmb::ControlPanel sizeof=1544 align=8
+  0 | class lmb::Property<double> currentTime
+  64 | class lmb::Property<double> volume
+  128 | class lmb::Property<_Bool> muted
+  192 | class lmb::Property<double> speed
+  256 | class lmb::Property<_Bool> repeat
+  320 | class lmb::Property<_Bool> autoPlay
+  384 | class lmb::Property<_Bool> stillEnhancement
+  448 | class lmb::Property<int> stillEnhancementRadius
+  512 | class lmb::Property<_Bool> timeRangesEnabled
+  576 | class lmb::Property<int> selectedTimeRange
+  640 | class lmb::Property<_Bool> playSelectedTimeRangeOnly
+  704 | class lmb::Property<_Bool> enabled
+  768 | class lmb::Property<double> opacity
+  832 | class lmb::Property<_Bool> autoHide
+  896 | class lmb::Property<double> autoHideDelay
+  960 | class lmb::Property<_Bool> allowSeek
+  1024 | class lmb::Property<_Bool> allowFrameStep
+  1088 | class lmb::Property<_Bool> allowSpeedChange
+  1152 | class lmb::Property<_Bool> allowVolumeChange
+  1216 | class lmb::Property<_Bool> allowRepeatChange
+  1280 | class lmb::Property<_Bool> allowTimeRangeEdit
+  1344 | class lmb::Property<_Bool> hoverPreview
+  1408 | class lmb::Property<double> hoverPreviewWidth
+  1472 | class lmb::Property<_Bool> hoverPreviewExact
+  1536 | detail::BoxImpl & d_
+lmb::DecodeLimits sizeof=48 align=8
+  0 | std::int64_t maxPixels
+  8 | std::int64_t maxTotalPixels
+  16 | struct lmb::Reserved<32> reserved
+lmb::Dock sizeof=464 align=8
+  0 | class lmb::Property<_Bool> enabled
+  64 | class lmb::Property<enum lmb::DockMode> mode
+  128 | class lmb::Property<enum lmb::DockRole> role
+  192 | class lmb::Property<double> size
+  256 | class lmb::Property<double> revealZone
+  320 | class lmb::Property<double> hideDelay
+  384 | class lmb::Property<double> slideTime
+  448 | detail::BoxImpl & d_
+  456 | DockSide side_
+lmb::Docks sizeof=1960 align=8
+  0 | Dock & left
+  8 | Dock & top
+  16 | Dock & right
+  24 | Dock & bottom
+  32 | class lmb::Property<_Bool> allHidden
+  96 | detail::BoxImpl & d_
+  104 | class lmb::Dock leftStorage_
+  568 | class lmb::Dock topStorage_
+  1032 | class lmb::Dock rightStorage_
+  1496 | class lmb::Dock bottomStorage_
+lmb::Document sizeof=392 align=8
+  0 | class lmb::Property<int> width
+  64 | class lmb::Property<int> height
+  128 | class lmb::Property<int> channels
+  192 | class lmb::Property<class std::basic_string<char> > name
+  256 | class lmb::Property<double> globalLightAngle
+  320 | class lmb::Property<double> globalLightAltitude
+  384 | detail::BoxImpl & d_
+lmb::EditEvent sizeof=80 align=8
+  0 | struct lmb::PointF image
+  16 | int x
+  20 | int y
+  24 | struct lmb::PointF widget
+  40 | MouseButton button
+  41 | Modifiers modifiers
+  42 | _Bool insideImage
+  48 | struct lmb::Reserved<32> reserved
+lmb::Editing sizeof=648 align=8
+  0 | class lmb::Property<_Bool> enabled
+  64 | class lmb::Property<enum lmb::MouseButton> button
+  128 | class lmb::Property<_Bool> pixelGrid
+  192 | class lmb::Property<double> pixelGridMinZoom
+  256 | class lmb::Property<struct lmb::Color> pixelGridColor
+  320 | class lmb::Property<_Bool> brushCursor
+  384 | class lmb::Property<double> brushRadius
+  448 | class lmb::Property<double> brushExactMinZoom
+  512 | class lmb::Property<_Bool> hidePointer
+  576 | class lmb::Property<_Bool> textInput
+  640 | detail::BoxImpl & d_
+lmb::GifSaveOptions sizeof=80 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | int colors
+  36 | _Bool dither
+  40 | int loops
+  48 | struct lmb::Reserved<32> reserved
+lmb::GlowEffect sizeof=160 align=8
+  0 | _Bool enabled
+  1 | BlendMode blendMode
+  8 | double opacity
+  16 | double noise
+  24 | _Bool useGradient
+  25 | struct lmb::Color color
+  32 | struct lmb::Gradient gradient
+  56 | GlowTechnique technique
+  57 | GlowSource source
+  64 | double spread
+  72 | double size
+  80 | struct lmb::Contour contour
+  104 | _Bool antiAliased
+  112 | double range
+  120 | double jitter
+  128 | struct lmb::Reserved<32> reserved
+lmb::Gradient sizeof=24 align=8
+  0 | class std::vector<struct lmb::GradientStop> stops
+lmb::GradientFill sizeof=104 align=8
+  0 | struct lmb::Gradient gradient
+  24 | GradientStyle style
+  32 | double angle
+  40 | double scale
+  48 | _Bool reverse
+  49 | _Bool alignWithLayer
+  50 | _Bool dither
+  56 | double offsetX
+  64 | double offsetY
+  72 | struct lmb::Reserved<32> reserved
+lmb::GradientOverlayEffect sizeof=152 align=8
+  0 | _Bool enabled
+  1 | BlendMode blendMode
+  8 | double opacity
+  16 | struct lmb::GradientFill fill
+  120 | struct lmb::Reserved<32> reserved
+lmb::GradientStop sizeof=16 align=8
+  0 | double position
+  8 | struct lmb::Color color
+lmb::Hotkeys sizeof=2312 align=8
+  0 | class lmb::Property<_Bool> enabled
+  64 | class lmb::Property<_Bool> windowWide
+  128 | class lmb::Property<double> panStep
+  192 | class lmb::Property<double> seekStep
+  256 | class lmb::Property<double> volumeStep
+  320 | class lmb::Property<class lmb::Shortcut> zoomIn
+  384 | class lmb::Property<class lmb::Shortcut> zoomOut
+  448 | class lmb::Property<class lmb::Shortcut> zoomOriginal
+  512 | class lmb::Property<class lmb::Shortcut> zoomFit
+  576 | class lmb::Property<class lmb::Shortcut> zoomFill
+  640 | class lmb::Property<class lmb::Shortcut> panUp
+  704 | class lmb::Property<class lmb::Shortcut> panDown
+  768 | class lmb::Property<class lmb::Shortcut> panLeft
+  832 | class lmb::Property<class lmb::Shortcut> panRight
+  896 | class lmb::Property<class lmb::Shortcut> playPause
+  960 | class lmb::Property<class lmb::Shortcut> nextFrame
+  1024 | class lmb::Property<class lmb::Shortcut> prevFrame
+  1088 | class lmb::Property<class lmb::Shortcut> seekForward
+  1152 | class lmb::Property<class lmb::Shortcut> seekBackward
+  1216 | class lmb::Property<class lmb::Shortcut> goToBeginning
+  1280 | class lmb::Property<class lmb::Shortcut> goToEnd
+  1344 | class lmb::Property<class lmb::Shortcut> volumeUp
+  1408 | class lmb::Property<class lmb::Shortcut> volumeDown
+  1472 | class lmb::Property<class lmb::Shortcut> mute
+  1536 | class lmb::Property<class lmb::Shortcut> showMinimap
+  1600 | class lmb::Property<class lmb::Shortcut> hideMinimap
+  1664 | class lmb::Property<class lmb::Shortcut> toggleMinimap
+  1728 | class lmb::Property<class lmb::Shortcut> toggleFullscreen
+  1792 | class lmb::Property<class lmb::Shortcut> exitFullscreen
+  1856 | class lmb::Property<class lmb::Shortcut> toggleDocks
+  1920 | class lmb::Property<class lmb::Shortcut> markTimeRangeStart
+  1984 | class lmb::Property<class lmb::Shortcut> markTimeRangeEnd
+  2048 | class lmb::Property<class lmb::Shortcut> prevTimeRange
+  2112 | class lmb::Property<class lmb::Shortcut> nextTimeRange
+  2176 | class lmb::Property<class lmb::Shortcut> removeTimeRange
+  2240 | class lmb::Property<class lmb::Shortcut> toggleSelectedTimeRangeOnly
+  2304 | detail::BoxImpl & d_
+lmb::IAnimationWriter sizeof=8 align=8
+  0 | (IAnimationWriter vtable pointer)
+lmb::IControlPanel sizeof=8 align=8
+  0 | (IControlPanel vtable pointer)
+lmb::IImageLoader sizeof=8 align=8
+  0 | (IImageLoader vtable pointer)
+lmb::ISaveOptions sizeof=32 align=8
+  0 | (ISaveOptions vtable pointer)
+  8 | _Bool withAdjustments
+  16 | struct lmb::Reserved<16> reserved
+lmb::IcoSaveOptions sizeof=88 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | class std::vector<int> sizes
+  56 | struct lmb::Reserved<32> reserved
+lmb::Image sizeof=48 align=8
+  0 | int width_
+  4 | int height_
+  8 | class std::vector<unsigned char> pixels_
+  32 | class std::shared_ptr<const struct lmb::detail::ImageMeta> meta_
+lmb::ImageFrame sizeof=72 align=8
+  0 | class lmb::Image image
+  48 | int durationMs
+  56 | struct lmb::Reserved<16> reserved
+lmb::JpegSaveOptions sizeof=80 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | int quality
+  36 | ChromaSubsampling subsampling
+  37 | _Bool optimizeHuffman
+  38 | _Bool progressive
+  39 | _Bool writeExif
+  40 | struct lmb::Color background
+  48 | struct lmb::Reserved<32> reserved
+lmb::KeyCombo sizeof=4 align=2
+  0 | Key key
+  2 | Modifiers modifiers
+lmb::KeyEvent sizeof=40 align=8
+  0 | Key key
+  2 | Modifiers modifiers
+  3 | _Bool autoRepeat
+  8 | struct lmb::Reserved<32> reserved
+lmb::Layer sizeof=6616 align=8
+  0 | class lmb::Property<class std::basic_string<char> > name
+  64 | class lmb::Property<_Bool> visible
+  128 | class lmb::Property<double> opacity
+  192 | class lmb::Property<enum lmb::BlendMode> blendMode
+  256 | class lmb::Property<enum lmb::BlendScope> blendScope
+  320 | class lmb::Property<double> delay
+  384 | class lmb::Property<double> volume
+  448 | class lmb::Property<enum lmb::Rotation> rotation
+  512 | class lmb::Property<_Bool> maskEnabled
+  576 | class lmb::Property<_Bool> maskInverted
+  640 | class lmb::Property<_Bool> editLocked
+  704 | class lmb::Property<_Bool> colorManaged
+  768 | Adjustments & adjustments
+  776 | LayerTransform & transform
+  784 | detail::BoxImpl & d_
+  792 | Layers * container_
+  800 | class std::unique_ptr<class lmb::Layers> children_
+  808 | BlendScope blendScope_
+  816 | class std::vector<class std::basic_string<char> > tags_
+  840 | _Bool maskEnabled_
+  841 | _Bool maskInverted_
+  848 | class lmb::Image mask_
+  896 | class lmb::VectorPath vectorMask_
+  920 | FillRule vectorRule_
+  928 | class lmb::Image effectiveMask_
+  976 | _Bool effectiveMaskDirty_
+  984 | class std::vector<class lmb::Image> maskMipmaps_
+  1008 | Rotation rotation_
+  1016 | class lmb::Image rotated_
+  1064 | struct lmb::AdjustmentSettings adjust_
+  1392 | struct lmb::TransformSettings transform_
+  1472 | _Bool editLocked_
+  1473 | _Bool pixelsLocked_
+  1474 | _Bool maskLocked_
+  1475 | _Bool pixelsModified_
+  1476 | _Bool adjustEnabled_
+  1480 | class lmb::Image adjusted_
+  1528 | class lmb::ColorProfile colorProfile_
+  1544 | _Bool colorManaged_
+  1552 | class std::shared_ptr<const class lmb::detail::ColorTransform> colorXform_
+  1568 | std::uint64_t colorKey_
+  1576 | class std::unique_ptr<struct lmb::detail::LayerTemporal> temporal_
+  1584 | double mediaTime_
+  1592 | struct lmb::Layer::DirtyFlag adjustedDirty_
+  1608 | struct lmb::Rect viewWanted_
+  1624 | class lmb::Image viewAdjusted_
+  1672 | struct lmb::Rect viewAdjustedRect_
+  1688 | std::uint64_t viewAdjustedStamp_
+  1696 | class std::vector<class lmb::Image> rawMips_
+  1720 | class std::vector<class lmb::Image> levelImages_
+  1744 | class std::vector<char> levelValid_
+  1768 | _Bool levelsDirty_
+  1772 | int viewLevel_
+  1776 | int frameLevel_
+  1780 | struct lmb::Size fullSize_
+  1792 | class std::shared_ptr<const struct lmb::detail::DeepImage> deep_
+  1808 | class std::shared_ptr<const struct lmb::detail::DeepImage> unenhancedDeep_
+  1824 | class std::shared_ptr<struct lmb::detail::DeepImage> deepTurned_
+  1840 | class std::vector<class std::shared_ptr<struct lmb::detail::DeepImage> > rawDeepMips_
+  1864 | class std::basic_string<char> name_
+  1896 | _Bool visible_
+  1904 | double opacity_
+  1912 | BlendMode blendMode_
+  1920 | class lmb::Image image_
+  1968 | class std::basic_string<char> error_
+  2000 | int page_
+  2008 | class std::basic_string<char> source_
+  2040 | class std::vector<class lmb::Image> mipmaps_
+  2064 | std::uint64_t renderVersion_
+  2072 | class std::shared_ptr<const class lmb::detail::SvgDocument> vector_
+  2088 | class std::shared_ptr<const struct lmb::detail::TextLayout> text_
+  2104 | struct lmb::LayerStyle style_
+  3896 | class std::shared_ptr<struct lmb::detail::StyleCache> styleCache_
+  3912 | std::uint64_t viewBumps_
+  3920 | struct lmb::Rect styleDirty_
+  3936 | std::uint64_t styleDirtyFrom_
+  3944 | std::uint64_t styleDirtyTo_
+  3952 | class std::unique_ptr<class lmb::detail::MediaSource> media_
+  3960 | long mediaFrame_
+  3968 | class lmb::Image unenhanced_
+  4016 | std::uint32_t frameSkip_
+  4024 | long frameSkipFrame_
+  4032 | _Bool stillEnhanced_
+  4040 | double delay_
+  4048 | double volume_
+  4056 | class lmb::Image upscaled_
+  4104 | class lmb::Image downscaled_
+  4152 | class lmb::Image maskRaster_
+  4200 | double maskRasterFactor_
+  4208 | double maskRasterX_
+  4216 | double maskRasterY_
+  4224 | std::uint64_t maskRasterVersion_
+  4232 | _Bool maskRasterNearest_
+  4240 | double downFactor_
+  4248 | double downOriginX_
+  4256 | double downOriginY_
+  4264 | std::uint64_t downVersion_
+  4272 | int downFilter_
+  4280 | double upFactor_
+  4288 | double upOriginX_
+  4296 | double upOriginY_
+  4304 | std::uint64_t upVersion_
+  4312 | class lmb::Image vectorRaster_
+  4360 | double vectorFactor_
+  4368 | class std::shared_ptr<const struct lmb::detail::GhostDocument> ghostDoc_
+  4384 | class std::shared_ptr<class lmb::detail::AsyncRaster> asyncRaster_
+  4400 | double vectorMs_
+  4408 | double vectorOriginX_
+  4416 | double vectorOriginY_
+  4424 | class lmb::Adjustments adjustmentsStorage_
+  6160 | class lmb::LayerTransform transformStorage_
+lmb::Layer::DirtyFlag sizeof=16 align=8
+  0 | _Bool value
+  8 | std::uint64_t stamp
+lmb::LayerStyle sizeof=1792 align=8
+  0 | _Bool enabled
+  8 | double fillOpacity
+  16 | _Bool layerMaskHidesEffects
+  24 | struct lmb::ShadowEffect dropShadow
+  160 | struct lmb::ShadowEffect innerShadow
+  296 | struct lmb::GlowEffect outerGlow
+  456 | struct lmb::GlowEffect innerGlow
+  616 | struct lmb::BevelEffect bevel
+  920 | struct lmb::SatinEffect satin
+  1024 | struct lmb::ColorOverlayEffect colorOverlay
+  1072 | struct lmb::GradientOverlayEffect gradientOverlay
+  1224 | struct lmb::PatternOverlayEffect patternOverlay
+  1352 | struct lmb::StrokeEffect stroke
+  1608 | class std::vector<struct lmb::ShadowEffect> moreDropShadows
+  1632 | class std::vector<struct lmb::ShadowEffect> moreInnerShadows
+  1656 | class std::vector<struct lmb::ColorOverlayEffect> moreColorOverlays
+  1680 | class std::vector<struct lmb::GradientOverlayEffect> moreGradientOverlays
+  1704 | class std::vector<struct lmb::StrokeEffect> moreStrokes
+  1728 | struct lmb::Reserved<64> reserved
+lmb::LayerStyleField sizeof=176 align=8
+  0 | class std::basic_string<char> key
+  32 | class std::basic_string<char> type
+  64 | class std::basic_string<char> label
+  96 | double min
+  104 | double max
+  112 | double step
+  120 | class std::vector<class std::basic_string<char> > options
+  144 | struct lmb::Reserved<32> reserved
+lmb::LayerStyleSection sizeof=152 align=8
+  0 | class std::basic_string<char> key
+  32 | class std::basic_string<char> label
+  64 | class std::basic_string<char> more
+  96 | class std::vector<struct lmb::LayerStyleField> fields
+  120 | struct lmb::Reserved<32> reserved
+lmb::LayerTransform sizeof=456 align=8
+  0 | class lmb::Property<double> x
+  64 | class lmb::Property<double> y
+  128 | class lmb::Property<double> scaleX
+  192 | class lmb::Property<double> scaleY
+  256 | class lmb::Property<double> angle
+  320 | class lmb::Property<_Bool> flipHorizontal
+  384 | class lmb::Property<_Bool> flipVertical
+  448 | Layer & layer_
+lmb::Layers sizeof=40 align=8
+  0 | detail::BoxImpl & d_
+  8 | Layer * owner_
+  16 | class std::vector<class std::unique_ptr<class lmb::Layer> > items_
+lmb::LmbSaveOptions sizeof=40 align=8
+  0 | _Bool layerImages
+  1 | _Bool preview
+  4 | int pngCompression
+  8 | struct lmb::Reserved<32> reserved
+lmb::LoupeMediaBox sizeof=1328 align=8
+  0 | class std::unique_ptr<struct lmb::detail::BoxImpl> d_
+  8 | class std::unique_ptr<struct lmb::detail::BoxMembers> m_
+  16 | Zoom & zoom
+  24 | Layers & layers
+  32 | ControlPanel & controlPanel
+  40 | Markers & markers
+  48 | Sync & sync
+  56 | Minimap & minimap
+  64 | Hotkeys & hotkeys
+  72 | Docks & docks
+  80 | Document & document
+  88 | Editing & editing
+  96 | Overlays & overlays
+  104 | Property<Color> & backgroundColor
+  112 | Property<TransparencyBackground> & transparencyBackground
+  120 | Property<Color> & transparencyColor
+  128 | Property<Color> & checkerColor1
+  136 | Property<Color> & checkerColor2
+  144 | Property<int> & checkerSize
+  152 | Property<_Bool> & showMessages
+  160 | Property<_Bool> & fullscreen
+  168 | Property<_Bool> & allowFullscreen
+  176 | Property<int> & fullscreenScreen
+  184 | Property<HardwareDecoding> & hardwareDecoding
+  192 | Property<DoubleClickAction> & doubleClickAction
+  200 | Property<_Bool> & fullscreenHideCursor
+  208 | Property<_Bool> & fullscreenMenuOnAlt
+  216 | Property<_Bool> & partialRendering
+  224 | Signal<> & onUpdateRequest
+  232 | Signal<double> & onZoomChange
+  240 | Signal<double, double> & onPan
+  248 | Signal<CursorShape> & onCursorChange
+  256 | Signal<const PointerInfo &> & onMouseMove
+  264 | Signal<Layer &> & onLayerAdd
+  272 | Signal<Layer &> & onLayerRemove
+  280 | Signal<Layer &> & onLayerReorder
+  288 | Signal<Layer &> & onLayerVisibilityChange
+  296 | Signal<Layer &> & onLayerStyleChange
+  304 | Signal<Layer &> & onLayerAdjustmentChange
+  312 | Signal<Layer &> & onLayerTransformChange
+  320 | Signal<Layer &, Rect> & onLayerPixelsChange
+  328 | Signal<const EditEvent &> & onEditPress
+  336 | Signal<const EditEvent &> & onEditMove
+  344 | Signal<const EditEvent &> & onEditRelease
+  352 | Signal<const EditEvent &> & onEditHover
+  360 | Signal<> & onEditLeave
+  368 | Signal<const EditEvent &> & onDoubleClick
+  376 | Signal<const KeyEvent &> & onEditKey
+  384 | Signal<const std::string &> & onEditText
+  392 | Signal<Painter &> & onDrawOverlay
+  400 | Signal<Layer &> & onLayerRotationChange
+  408 | Signal<Layer &> & onMediaLoaded
+  416 | Signal<Layer &, const std::string &> & onMediaError
+  424 | Signal<double, Cancelable &> & onBeforeZoomChange
+  432 | Signal<double, double, Cancelable &> & onBeforePan
+  440 | Signal<Layer &, Cancelable &> & onBeforeLayerRemove
+  448 | Signal<Layer &, std::size_t, Cancelable &> & onBeforeLayerReorder
+  456 | Signal<Layer &, _Bool, Cancelable &> & onBeforeLayerVisibilityChange
+  464 | Signal<Layer &, const std::string &, Cancelable &> & onBeforeMediaLoad
+  472 | Signal<> & onPlay
+  480 | Signal<> & onPause
+  488 | Signal<double, double> & onTimeSkip
+  496 | Signal<int> & onFrameSkip
+  504 | Signal<double> & onTimeUpdate
+  512 | Signal<> & onMediaEnd
+  520 | Signal<> & onRepeat
+  528 | Signal<double> & onDurationChange
+  536 | Signal<double> & onVolumeChange
+  544 | Signal<_Bool> & onMuteChange
+  552 | Signal<double> & onSpeedChange
+  560 | Signal<_Bool> & onRepeatChange
+  568 | Signal<std::size_t> & onTimeRangeEnter
+  576 | Signal<std::size_t> & onTimeRangeLeave
+  584 | Signal<> & onTimeRangesChange
+  592 | Signal<int> & onTimeRangeSelect
+  600 | Signal<> & onTickRequest
+  608 | Signal<Cancelable &> & onBeforePlay
+  616 | Signal<Cancelable &> & onBeforePause
+  624 | Signal<double, double, Cancelable &> & onBeforeTimeSkip
+  632 | Signal<int, Cancelable &> & onBeforeFrameSkip
+  640 | Signal<_Bool> & onFullscreenChange
+  648 | Signal<> & onFullscreenMenuRequest
+  656 | Signal<_Bool, Cancelable &> & onBeforeFullscreenChange
+  664 | Signal<int> & onFullscreenScreenChange
+  672 | Signal<_Bool> & onControlPanelVisibilityChange
+  680 | Signal<_Bool> & onMinimapVisibilityChange
+  688 | Signal<HotkeyAction> & onHotkey
+  696 | Signal<DockSide> & onDockGeometryChange
+  704 | Signal<DockSide, _Bool> & onDockVisibilityChange
+  712 | Signal<DockSide, Cancelable &> & onBeforeDockShow
+  720 | Signal<Layer &> & onStillEnhanced
+  728 | Signal<StillEnhanceEvent &, Cancelable &> & onBeforeStillEnhance
+  736 | Signal<StillEnhanceEvent &> & onStillEnhance
+  744 | Signal<Size> & onDocumentSizeChange
+  752 | Signal<_Bool> & onStillEnhancingChange
+  760 | Signal<HotkeyAction, Cancelable &> & onBeforeHotkey
+  768 | Signal<Marker &> & onMarkerAdd
+  776 | Signal<Marker &> & onMarkerRemove
+  784 | Signal<Marker &> & onMarkerMove
+  792 | Signal<double, double, Cancelable &> & onBeforeMarkerAdd
+  800 | Signal<Marker &, Cancelable &> & onBeforeMarkerRemove
+  808 | Signal<Marker &, double, double, Cancelable &> & onBeforeMarkerMove
+  816 | void *[64] reserved_
+lmb::Marker sizeof=152 align=8
+  0 | class lmb::Property<double> x
+  64 | class lmb::Property<double> y
+  128 | detail::BoxImpl & d_
+  136 | double x_
+  144 | double y_
+lmb::Markers sizeof=584 align=8
+  0 | class lmb::Property<_Bool> enabled
+  64 | class lmb::Property<enum lmb::MarkerStyle> style
+  128 | class lmb::Property<_Bool> numbered
+  192 | class lmb::Property<enum lmb::MarkerColorMode> colorMode
+  256 | class lmb::Property<struct lmb::Color> color
+  320 | class lmb::Property<class std::vector<struct lmb::Color> > colorSequence
+  384 | class lmb::Property<double> size
+  448 | class lmb::Property<double> lineWidth
+  512 | class lmb::Property<enum lmb::Modifiers> modifiers
+  576 | detail::BoxImpl & d_
+lmb::Minimap sizeof=456 align=8
+  0 | class lmb::Property<_Bool> visible
+  64 | class lmb::Property<enum lmb::MinimapCorner> corner
+  128 | class lmb::Property<double> size
+  192 | class lmb::Property<double> opacity
+  256 | class lmb::Property<_Bool> clickToJump
+  320 | class lmb::Property<_Bool> zoomSlider
+  384 | class lmb::Property<_Bool> autoHide
+  448 | detail::BoxImpl & d_
+lmb::MouseEvent sizeof=56 align=8
+  0 | struct lmb::PointF position
+  16 | MouseButton button
+  17 | Modifiers modifiers
+  24 | struct lmb::Reserved<32> reserved
+lmb::Overlay sizeof=1168 align=8
+  0 | detail::BoxImpl & d_
+  8 | class std::unique_ptr<struct lmb::detail::OverlayState> s_
+  16 | class lmb::Property<_Bool> visible
+  80 | class lmb::Property<int> z
+  144 | class lmb::Property<enum lmb::OverlaySpace> space
+  208 | class lmb::Property<double> opacity
+  272 | class lmb::Property<struct lmb::Color> strokeColor
+  336 | class lmb::Property<double> strokeWidth
+  400 | class lmb::Property<struct lmb::Color> fillColor
+  464 | class lmb::Property<_Bool> antialiased
+  528 | class lmb::Property<double> dashLength
+  592 | class lmb::Property<double> dashOffset
+  656 | class lmb::Property<double> dashSpeed
+  720 | class lmb::Property<struct lmb::Color> gapColor
+  784 | class lmb::Property<double> blinkInterval
+  848 | class lmb::Property<double> textOffsetX
+  912 | class lmb::Property<double> textOffsetY
+  976 | class lmb::Property<enum lmb::OverlayAlign> textAlign
+  1040 | class lmb::Property<double> textPadding
+  1104 | class lmb::Property<_Bool> keepInView
+lmb::Overlays sizeof=8 align=8
+  0 | detail::BoxImpl & d_
+lmb::Painter sizeof=8 align=8
+  0 | Impl * d_
+lmb::PatternFill sizeof=80 align=8
+  0 | class std::shared_ptr<const class lmb::Image> pattern
+  16 | double scale
+  24 | _Bool linkWithLayer
+  32 | double offsetX
+  40 | double offsetY
+  48 | struct lmb::Reserved<32> reserved
+lmb::PatternOverlayEffect sizeof=128 align=8
+  0 | _Bool enabled
+  1 | BlendMode blendMode
+  8 | double opacity
+  16 | struct lmb::PatternFill fill
+  96 | struct lmb::Reserved<32> reserved
+lmb::PngSaveOptions sizeof=80 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | int compressionLevel
+  36 | _Bool keepAlpha
+  37 | _Bool writeExif
+  40 | int loops
+  48 | struct lmb::Reserved<32> reserved
+lmb::PnmSaveOptions sizeof=72 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | _Bool keepAlpha
+  40 | struct lmb::Reserved<32> reserved
+lmb::Point sizeof=8 align=4
+  0 | int x
+  4 | int y
+lmb::PointF sizeof=16 align=8
+  0 | double x
+  8 | double y
+lmb::PointerInfo sizeof=72 align=8
+  0 | struct lmb::PointF widgetPosition
+  16 | struct lmb::PointF imagePosition
+  32 | _Bool insideImage
+  33 | Modifiers modifiers
+  40 | struct lmb::Reserved<32> reserved
+lmb::Property<_Bool> sizeof=64 align=8
+  0 | class std::function<const _Bool &(void)> get_
+  32 | class std::function<void (const _Bool &)> set_
+lmb::Property<class lmb::Shortcut> sizeof=64 align=8
+  0 | class std::function<const class lmb::Shortcut &(void)> get_
+  32 | class std::function<void (const class lmb::Shortcut &)> set_
+lmb::Property<class std::basic_string<char> > sizeof=64 align=8
+  0 | class std::function<const class std::basic_string<char> &(void)> get_
+  32 | class std::function<void (const class std::basic_string<char> &)> set_
+lmb::Property<class std::vector<struct lmb::Color> > sizeof=64 align=8
+  0 | class std::function<const class std::vector<struct lmb::Color> &(void)> get_
+  32 | class std::function<void (const class std::vector<struct lmb::Color> &)> set_
+lmb::Property<double> sizeof=64 align=8
+  0 | class std::function<const double &(void)> get_
+  32 | class std::function<void (const double &)> set_
+lmb::Property<enum lmb::BlendMode> sizeof=64 align=8
+  0 | class std::function<const enum lmb::BlendMode &(void)> get_
+  32 | class std::function<void (const enum lmb::BlendMode &)> set_
+lmb::Property<enum lmb::BlendScope> sizeof=64 align=8
+  0 | class std::function<const enum lmb::BlendScope &(void)> get_
+  32 | class std::function<void (const enum lmb::BlendScope &)> set_
+lmb::Property<enum lmb::DockMode> sizeof=64 align=8
+  0 | class std::function<const enum lmb::DockMode &(void)> get_
+  32 | class std::function<void (const enum lmb::DockMode &)> set_
+lmb::Property<enum lmb::DockRole> sizeof=64 align=8
+  0 | class std::function<const enum lmb::DockRole &(void)> get_
+  32 | class std::function<void (const enum lmb::DockRole &)> set_
+lmb::Property<enum lmb::DownscaleFilter> sizeof=64 align=8
+  0 | class std::function<const enum lmb::DownscaleFilter &(void)> get_
+  32 | class std::function<void (const enum lmb::DownscaleFilter &)> set_
+lmb::Property<enum lmb::Interpolation> sizeof=64 align=8
+  0 | class std::function<const enum lmb::Interpolation &(void)> get_
+  32 | class std::function<void (const enum lmb::Interpolation &)> set_
+lmb::Property<enum lmb::MarkerColorMode> sizeof=64 align=8
+  0 | class std::function<const enum lmb::MarkerColorMode &(void)> get_
+  32 | class std::function<void (const enum lmb::MarkerColorMode &)> set_
+lmb::Property<enum lmb::MarkerStyle> sizeof=64 align=8
+  0 | class std::function<const enum lmb::MarkerStyle &(void)> get_
+  32 | class std::function<void (const enum lmb::MarkerStyle &)> set_
+lmb::Property<enum lmb::MinimapCorner> sizeof=64 align=8
+  0 | class std::function<const enum lmb::MinimapCorner &(void)> get_
+  32 | class std::function<void (const enum lmb::MinimapCorner &)> set_
+lmb::Property<enum lmb::Modifiers> sizeof=64 align=8
+  0 | class std::function<const enum lmb::Modifiers &(void)> get_
+  32 | class std::function<void (const enum lmb::Modifiers &)> set_
+lmb::Property<enum lmb::MouseButton> sizeof=64 align=8
+  0 | class std::function<const enum lmb::MouseButton &(void)> get_
+  32 | class std::function<void (const enum lmb::MouseButton &)> set_
+lmb::Property<enum lmb::OverlayAlign> sizeof=64 align=8
+  0 | class std::function<const enum lmb::OverlayAlign &(void)> get_
+  32 | class std::function<void (const enum lmb::OverlayAlign &)> set_
+lmb::Property<enum lmb::OverlaySpace> sizeof=64 align=8
+  0 | class std::function<const enum lmb::OverlaySpace &(void)> get_
+  32 | class std::function<void (const enum lmb::OverlaySpace &)> set_
+lmb::Property<enum lmb::PanAxis> sizeof=64 align=8
+  0 | class std::function<const enum lmb::PanAxis &(void)> get_
+  32 | class std::function<void (const enum lmb::PanAxis &)> set_
+lmb::Property<enum lmb::PanLimit> sizeof=64 align=8
+  0 | class std::function<const enum lmb::PanLimit &(void)> get_
+  32 | class std::function<void (const enum lmb::PanLimit &)> set_
+lmb::Property<enum lmb::Rotation> sizeof=64 align=8
+  0 | class std::function<const enum lmb::Rotation &(void)> get_
+  32 | class std::function<void (const enum lmb::Rotation &)> set_
+lmb::Property<enum lmb::SyncMode> sizeof=64 align=8
+  0 | class std::function<const enum lmb::SyncMode &(void)> get_
+  32 | class std::function<void (const enum lmb::SyncMode &)> set_
+lmb::Property<int> sizeof=64 align=8
+  0 | class std::function<const int &(void)> get_
+  32 | class std::function<void (const int &)> set_
+lmb::Property<struct lmb::Color> sizeof=64 align=8
+  0 | class std::function<const struct lmb::Color &(void)> get_
+  32 | class std::function<void (const struct lmb::Color &)> set_
+lmb::QoiSaveOptions sizeof=64 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | struct lmb::Reserved<32> reserved
+lmb::Rect sizeof=16 align=4
+  0 | int x
+  4 | int y
+  8 | int width
+  12 | int height
+lmb::RectF sizeof=32 align=8
+  0 | double x
+  8 | double y
+  16 | double width
+  24 | double height
+lmb::RenderTarget sizeof=24 align=8
+  0 | std::uint8_t * data
+  8 | int width
+  12 | int height
+  16 | int stride
+lmb::SatinEffect sizeof=104 align=8
+  0 | _Bool enabled
+  1 | BlendMode blendMode
+  2 | struct lmb::Color color
+  8 | double opacity
+  16 | double angle
+  24 | double distance
+  32 | double size
+  40 | struct lmb::Contour contour
+  64 | _Bool antiAliased
+  65 | _Bool invert
+  72 | struct lmb::Reserved<32> reserved
+lmb::ScopedConnection sizeof=24 align=8
+  0 | class lmb::Connection c_
+lmb::ShadowEffect sizeof=136 align=8
+  0 | _Bool enabled
+  1 | BlendMode blendMode
+  2 | struct lmb::Color color
+  8 | double opacity
+  16 | double angle
+  24 | _Bool useGlobalLight
+  32 | double distance
+  40 | double spread
+  48 | double size
+  56 | struct lmb::Contour contour
+  80 | _Bool antiAliased
+  88 | double noise
+  96 | _Bool layerKnocksOut
+  104 | struct lmb::Reserved<32> reserved
+lmb::Shortcut sizeof=24 align=8
+  0 | class std::vector<struct lmb::KeyCombo> combos_
+lmb::Size sizeof=8 align=4
+  0 | int width
+  4 | int height
+lmb::SizeF sizeof=16 align=8
+  0 | double width
+  8 | double height
+lmb::StatusMessage sizeof=56 align=8
+  0 | class std::basic_string<char> text
+  32 | const Layer * layer
+  40 | struct lmb::Reserved<16> reserved
+lmb::StillEnhanceEvent sizeof=96 align=8
+  0 | std::uint64_t id
+  8 | Layer * layer
+  16 | double time
+  24 | const Image * source
+  32 | struct lmb::Rect visibleRegion
+  48 | Image * result
+  56 | std::uint32_t steps
+  60 | _Bool allCanceled
+  64 | struct lmb::Reserved<32> reserved
+lmb::StrokeEffect sizeof=256 align=8
+  0 | _Bool enabled
+  8 | double size
+  16 | StrokePosition position
+  17 | BlendMode blendMode
+  24 | double opacity
+  32 | FillType fillType
+  33 | struct lmb::Color color
+  40 | struct lmb::GradientFill gradient
+  144 | struct lmb::PatternFill pattern
+  224 | struct lmb::Reserved<32> reserved
+lmb::Sync sizeof=264 align=8
+  0 | class lmb::Property<_Bool> zoom
+  64 | class lmb::Property<_Bool> pan
+  128 | class lmb::Property<_Bool> markers
+  192 | class lmb::Property<enum lmb::SyncMode> mode
+  256 | detail::BoxImpl & d_
+lmb::TextSettings sizeof=192 align=8
+  0 | class std::basic_string<char> text
+  32 | class std::basic_string<char> fontFamily
+  64 | double size
+  72 | int weight
+  76 | _Bool italic
+  77 | _Bool underline
+  78 | struct lmb::Color color
+  82 | TextAlign align
+  88 | double lineHeight
+  96 | double letterSpacing
+  104 | double boxWidth
+  112 | struct lmb::Color strokeColor
+  120 | double strokeWidth
+  128 | struct lmb::Reserved<64> reserved
+lmb::TgaSaveOptions sizeof=72 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | _Bool rle
+  33 | _Bool keepAlpha
+  40 | struct lmb::Reserved<32> reserved
+lmb::TiffSaveOptions sizeof=72 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | TiffCompression compression
+  33 | _Bool writeExif
+  40 | struct lmb::Reserved<32> reserved
+lmb::TimeRange sizeof=32 align=8
+  0 | class std::optional<double> start
+  16 | class std::optional<double> end
+lmb::TransformSettings sizeof=80 align=8
+  0 | double x
+  8 | double y
+  16 | double scaleX
+  24 | double scaleY
+  32 | double angle
+  40 | _Bool flipHorizontal
+  41 | _Bool flipVertical
+  48 | struct lmb::Reserved<32> reserved
+lmb::VectorPath sizeof=24 align=8
+  0 | class std::vector<struct lmb::VectorPath::Element> elements_
+lmb::VectorPath::Element sizeof=56 align=8
+  0 | Command command
+  8 | PointF[3] p
+lmb::WebpSaveOptions sizeof=88 align=8
+  0 | class lmb::ISaveOptions (primary base)
+  32 | _Bool lossless
+  36 | int quality
+  40 | int effort
+  44 | _Bool writeExif
+  48 | int loops
+  56 | struct lmb::Reserved<32> reserved
+lmb::WheelEvent sizeof=64 align=8
+  0 | struct lmb::PointF position
+  16 | double delta
+  24 | Modifiers modifiers
+  32 | struct lmb::Reserved<32> reserved
+lmb::Zoom sizeof=1224 align=8
+  0 | class lmb::Property<double> factor
+  64 | class lmb::Property<double> offsetX
+  128 | class lmb::Property<double> offsetY
+  192 | class lmb::Property<double> minFactor
+  256 | class lmb::Property<double> maxFactor
+  320 | class lmb::Property<double> step
+  384 | class lmb::Property<_Bool> zoomLocked
+  448 | class lmb::Property<_Bool> panLocked
+  512 | class lmb::Property<enum lmb::PanAxis> panAxis
+  576 | class lmb::Property<enum lmb::PanLimit> panLimit
+  640 | class lmb::Property<double> panLimitMargin
+  704 | class lmb::Property<enum lmb::Modifiers> wheelModifiers
+  768 | class lmb::Property<enum lmb::Modifiers> panModifiers
+  832 | class lmb::Property<enum lmb::MouseButton> panButton
+  896 | class lmb::Property<enum lmb::Interpolation> interpolation
+  960 | class lmb::Property<_Bool> fitOnLoad
+  1024 | class lmb::Property<_Bool> autoFit
+  1088 | class lmb::Property<_Bool> enhancedUpscaling
+  1152 | class lmb::Property<enum lmb::DownscaleFilter> downscaleFilter
+  1216 | detail::BoxImpl & d_

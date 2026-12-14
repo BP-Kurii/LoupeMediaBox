@@ -546,6 +546,11 @@ static class Program
     // Headless check for CTest: plays the file, uses the panels, ranges, speed and effects.
     static int SelfTest(string file)
     {
+        if (Library.FfmpegVersion == "")
+        {
+            Console.WriteLine("SKIPPED: no FFmpeg, the test video can't play");
+            return 77;
+        }
         AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
         int failures = 0;
         void Check(bool ok, string what)

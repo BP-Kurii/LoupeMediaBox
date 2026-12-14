@@ -38,6 +38,7 @@ struct TextSettings {
     double strokeWidth = 0.0;              // an outline around the letters (0: none)
 
     friend bool operator==(const TextSettings&, const TextSettings&) = default;
+    Reserved<64> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // The font families installed on this system (sorted), for a font chooser.

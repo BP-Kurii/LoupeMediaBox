@@ -540,7 +540,7 @@ int lmb_image_sink_add_frame(lmb_image_sink* sink, const uint8_t* pixels, int wi
             sink->image = std::move(keep);
             return 0;
         }
-        sink->frames.push_back({std::move(sink->image), durationMs > 0 ? durationMs : 100});
+        sink->frames.push_back({.image = std::move(sink->image), .durationMs = durationMs > 0 ? durationMs : 100});
         sink->image = std::move(keep);
         return 1;)
 }
@@ -590,7 +590,7 @@ int lmb_image_loader_name(int index, char* buf, int buf_size) {
 void lmb_reset_image_loaders(void) { LMB_GUARD_VOID(lmb::resetImageLoaders();) }
 
 void lmb_set_decode_limits(int64_t max_pixels, int64_t max_total_pixels) {
-    LMB_GUARD_VOID(lmb::setDecodeLimits({max_pixels, max_total_pixels});)
+    LMB_GUARD_VOID(lmb::setDecodeLimits({.maxPixels = max_pixels, .maxTotalPixels = max_total_pixels});)
 }
 void lmb_get_decode_limits(int64_t* max_pixels, int64_t* max_total_pixels) {
     LMB_GUARD_VOID(
@@ -2730,6 +2730,30 @@ int lmb_document_load(lmb_box* box, const char* path, char* error, int error_siz
         if (ok) return 0;
         copyString(err, error, error_size);
         return -1;)
+}
+
+int lmb_document_load_description(lmb_box* box, const char* json, const char* base_dir, char* error, int error_size,
+                                  char* warnings, int warnings_size) {
+    copyString("", warnings, warnings_size);
+    if (!box || !json) {
+        copyString("invalid argument", error, error_size);
+        return -1;
+    }
+    LMB_GUARD(-1,
+        std::string err;
+        std::vector<std::string> w;
+        const bool ok = box->core.document.loadDescription(json, base_dir ? base_dir : "", &err, &w);
+        std::string joined;
+        for (const std::string& line : w)
+            joined += (joined.empty() ? "" : "\n") + line;
+        copyString(joined, warnings, warnings_size);
+        if (ok) return 0;
+        copyString(err, error, error_size);
+        return -1;)
+}
+int lmb_document_description(lmb_box* box, const char* base_dir, char* buf, int buf_size) {
+    if (!box) return copyString("", buf, buf_size);
+    LMB_GUARD(copyString("", buf, buf_size), return copyString(box->core.document.description(base_dir ? base_dir : ""), buf, buf_size);)
 }
 
 int lmb_docks_get_all_hidden(const lmb_box* box) { return box && box->core.docks.allHidden.get() ? 1 : 0; }

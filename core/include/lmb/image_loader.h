@@ -19,6 +19,7 @@ namespace lmb {
 struct ImageFrame {
     Image image;
     int durationMs = 100;
+    Reserved<16> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // A decoder for one still image format (strategy, like ISaveOptions for saving).

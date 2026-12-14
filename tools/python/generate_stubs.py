@@ -169,10 +169,11 @@ def init_attributes(cls, known):
 
 
 def qt_property(node):
-    """`name = _QtProperty("path", kind)` in a class (loupemediabox.qt): a PySide6 Property."""
+    """`name = _QtProperty("path", kind[, doc])` or `_ContentProperty("attr", doc)` (a str) in a
+    class (loupemediabox.qt): a PySide6 Property."""
     return (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
             and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)
-            and node.value.func.id == "_QtProperty" and len(node.value.args) == 2)
+            and node.value.func.id in ("_QtProperty", "_ContentProperty") and len(node.value.args) >= 2)
 
 
 def stub_class(cls, known, indent=""):
@@ -194,7 +195,8 @@ def stub_class(cls, known, indent=""):
             elif any(d.endswith(".setter") for d in decos):
                 properties.setdefault(node.name, ["Any", False])[1] = True
         elif qt_property(node):  # name = _QtProperty("path", kind): a Qt Property (read/write)
-            properties[node.targets[0].id] = [ast.unparse(node.value.args[1]), True]
+            kind = "str" if node.value.func.id == "_ContentProperty" else ast.unparse(node.value.args[1])
+            properties[node.targets[0].id] = [kind, True]
     for node in cls.body:
         if isinstance(node, ast.ClassDef):
             body.extend(stub_class(node, known, indent + "    "))

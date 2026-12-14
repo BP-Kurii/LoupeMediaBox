@@ -65,7 +65,7 @@ public:
     // The monitors as box().fullscreenScreen counts them: the primary one first, then the others.
     static std::vector<RECT> monitors();
 
-    HWND hwnd() const { return hwnd_; }
+    HWND hwnd() const;
     lmb::LoupeMediaBox& box() { return *core_; }
     const lmb::LoupeMediaBox& box() const { return *core_; }
 
@@ -79,6 +79,8 @@ public:
     lmb::Hotkeys& hotkeys;
     lmb::Docks& docks;
     lmb::Document& document;
+    lmb::Editing& editing;
+    lmb::Overlays& overlays;
     lmb::Property<lmb::Color>& backgroundColor;
     lmb::Property<lmb::TransparencyBackground>& transparencyBackground;
 
@@ -90,7 +92,7 @@ public:
     // (left/right) or height (top/bottom) is the area's size, docks[side].size
     // can change it. nullptr removes it (hidden, back to its old parent).
     void setDockWindow(lmb::DockSide side, HWND window);
-    HWND dockWindow(lmb::DockSide side) const { return docks_[static_cast<int>(side)].hwnd; }
+    HWND dockWindow(lmb::DockSide side) const;
     // The host's own control panel: the bottom area with the ControlPanel role
     // (shown and hidden like the built-in panel, which steps back).
     void setCustomControlPanel(HWND panel);
@@ -123,30 +125,11 @@ private:
     void pollDocks(); // pointer / keyboard focus in the dock content (its messages don't come here)
     int dockOf(HWND w) const;
 
-    HWND hwnd_ = nullptr;
-    HBITMAP dib_ = nullptr;
-    void* bits_ = nullptr;
-    int dibW_ = 0;
-    int dibH_ = 0;
-    bool trackingLeave_ = false;
-    RECT imeCursor_{}; // the caret given to the IME last
-    int buttonsDown_ = 0;
-    struct Fullscreen {
-        bool active = false;
-        HWND parent = nullptr;
-        LONG_PTR style = 0, exStyle = 0, id = 0;
-        RECT rect{}; // in the parent's client coordinates
-    } fs_;
-    struct DockSlot {
-        HWND hwnd = nullptr;
-        HWND oldParent = nullptr;
-        LONG_PTR oldStyle = 0;
-        bool hover = false;
-    } docks_[4];
-    int focusDock_ = -1;
-    wchar_t highSurrogate_ = 0; // WM_CHAR: the first half of a character beyond the BMP
-    bool polling_ = false;
-    std::vector<lmb::ScopedConnection> connections_;
+    // The control's state lives in the .cpp, so it can change within a major version without
+    // changing the control's size (programs built against an older version keep working).
+    struct Private;
+    std::unique_ptr<Private> p_;
+    [[maybe_unused]] void* reserved_[8] = {}; // room for members of later 1.x versions
 };
 
 } // namespace lmb::win32

@@ -86,6 +86,7 @@ struct GradientFill {
     bool dither = false;
     double offsetX = 0.0, offsetY = 0.0; // of its center, in fractions of the size
     friend bool operator==(const GradientFill&, const GradientFill&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 struct PatternFill {
@@ -94,6 +95,7 @@ struct PatternFill {
     bool linkWithLayer = true;
     double offsetX = 0.0, offsetY = 0.0; // pixels
     friend bool operator==(const PatternFill&, const PatternFill&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // drop shadow and inner shadow
@@ -112,6 +114,7 @@ struct ShadowEffect {
     double noise = 0.0;
     bool layerKnocksOut = true; // drop shadow: none under the layer's own (semi-transparent) pixels
     friend bool operator==(const ShadowEffect&, const ShadowEffect&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // outer glow and inner glow
@@ -132,6 +135,7 @@ struct GlowEffect {
     double range = 0.5;
     double jitter = 0.0; // gradient glows
     friend bool operator==(const GlowEffect&, const GlowEffect&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 struct BevelEffect {
@@ -164,6 +168,7 @@ struct BevelEffect {
     double textureDepth = 1.0; // -10 .. 10
     bool textureInvert = false;
     friend bool operator==(const BevelEffect&, const BevelEffect&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 struct SatinEffect {
@@ -178,6 +183,7 @@ struct SatinEffect {
     bool antiAliased = true;
     bool invert = true;
     friend bool operator==(const SatinEffect&, const SatinEffect&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 struct ColorOverlayEffect {
@@ -186,6 +192,7 @@ struct ColorOverlayEffect {
     Color color = Color::fromRgb(255, 0, 0);
     double opacity = 1.0;
     friend bool operator==(const ColorOverlayEffect&, const ColorOverlayEffect&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 struct GradientOverlayEffect {
@@ -194,6 +201,7 @@ struct GradientOverlayEffect {
     double opacity = 1.0;
     GradientFill fill;
     friend bool operator==(const GradientOverlayEffect&, const GradientOverlayEffect&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 struct PatternOverlayEffect {
@@ -202,6 +210,7 @@ struct PatternOverlayEffect {
     double opacity = 1.0;
     PatternFill fill;
     friend bool operator==(const PatternOverlayEffect&, const PatternOverlayEffect&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 struct StrokeEffect {
@@ -215,6 +224,7 @@ struct StrokeEffect {
     GradientFill gradient; // fillType Gradient (ShapeBurst: across the stroke's width)
     PatternFill pattern;   // fillType Pattern
     friend bool operator==(const StrokeEffect&, const StrokeEffect&) = default;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 struct LayerStyle {
@@ -257,6 +267,7 @@ struct LayerStyle {
                            any(moreGradientOverlays) || any(moreStrokes));
     }
     friend bool operator==(const LayerStyle&, const LayerStyle&) = default;
+    Reserved<64> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // The style as JSON (the .lmb manifest's "style" object, the C API's format); patterns are
@@ -273,6 +284,7 @@ struct LayerStyleField {
     std::string label; // English, Photoshop's wording
     double min = 0, max = 0, step = 0;  // numbers
     std::vector<std::string> options;   // enums
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 struct LayerStyleSection {
     std::string key;   // "dropShadow", ...; "" for the general settings (fillOpacity, ...)
@@ -280,6 +292,7 @@ struct LayerStyleSection {
     std::string more;  // the list of more of this kind ("moreDropShadows"; its items have the same fields), or ""
 
     std::vector<LayerStyleField> fields;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 LMB_API std::vector<LayerStyleSection> layerStyleSchema();
 LMB_API std::string layerStyleSchemaJson(); // the same as JSON, plus "contours" and "gradients" presets

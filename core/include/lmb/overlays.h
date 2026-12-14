@@ -24,7 +24,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; struct OverlayState; }
+namespace detail { struct BoxImpl; struct BoxMembers; struct OverlayState; }
 
 enum class OverlaySpace : std::uint8_t { Image, Widget }; // image (document) or widget coordinates
 enum class OverlayAlign : std::uint8_t { Left, Center, Right };
@@ -87,6 +87,7 @@ public:
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit Overlays(detail::BoxImpl& d);
     detail::BoxImpl& d_;
 };

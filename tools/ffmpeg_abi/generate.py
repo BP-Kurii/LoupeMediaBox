@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSIONS = ["5.1", "6.1", "7.1", "8.0"]
+VERSIONS = ["5.1", "6.1", "7.1", "8.0", "9.1"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "core", "src", "media", "ffmpeg_abi.inc")
 

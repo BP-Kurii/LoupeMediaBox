@@ -1012,6 +1012,10 @@ public static unsafe partial class Native
     public static extern int lmb_document_save(IntPtr box, [MarshalAs(UnmanagedType.LPUTF8Str)] string path, int layer_images, int preview, int png_compression, byte* error, int error_size);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_document_load")]
     public static extern int lmb_document_load(IntPtr box, [MarshalAs(UnmanagedType.LPUTF8Str)] string path, byte* error, int error_size, byte* warnings, int warnings_size);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_document_load_description")]
+    public static extern int lmb_document_load_description(IntPtr box, [MarshalAs(UnmanagedType.LPUTF8Str)] string json, [MarshalAs(UnmanagedType.LPUTF8Str)] string base_dir, byte* error, int error_size, byte* warnings, int warnings_size);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_document_description")]
+    public static extern int lmb_document_description(IntPtr box, [MarshalAs(UnmanagedType.LPUTF8Str)] string base_dir, byte* buf, int buf_size);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_docks_free_area")]
     public static extern void lmb_docks_free_area(IntPtr box, double* x, double* y, double* width, double* height);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl, EntryPoint = "lmb_box_dock_hover")]

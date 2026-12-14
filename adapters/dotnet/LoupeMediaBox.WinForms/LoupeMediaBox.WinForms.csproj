@@ -11,6 +11,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/ImeWindows.cs" />
+    <Compile Include="../Shared/PropertyRefresh.cs" />
+    <!-- the toolbox icon (tools/dotnet/make_toolbox_icons.py), found by ToolboxBitmap -->
+    <EmbeddedResource Include="LoupeMediaBoxControl.bmp" LogicalName="Lmb.WinForms.LoupeMediaBoxControl.bmp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../LoupeMediaBox.Core/LoupeMediaBox.Core.csproj" />

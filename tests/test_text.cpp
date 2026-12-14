@@ -1,10 +1,12 @@
 // Text layers and the keyboard hooks for text editing.
 
+#include <clocale>
 #include <cstdio>
 #include <filesystem>
 #include <stdexcept>
 
 #include "box_impl.h"
+#include "c_numbers.h"
 #include "font/font_index.h"
 #include "lmb/loupe_media_box.h"
 #include "lmbtest.h"
@@ -87,6 +89,59 @@ TEST_CASE("text: a text layer draws its text and follows its size") {
     CHECK(l.textLength() == 0);
     Layer& g = box.layers.addGroup("g");
     CHECK_THROWS(g.setText(s), std::logic_error);
+}
+
+namespace {
+// switches LC_NUMERIC to a locale with a decimal comma (as a Qt application does at start-up
+// on a German desktop); false when none is installed
+struct CommaLocale {
+    std::string old;
+    bool active = false;
+    CommaLocale() {
+        old = std::setlocale(LC_NUMERIC, nullptr);
+        for (const char* name : {"de_DE.UTF-8", "de_DE.utf8", "de_DE", "German_Germany.1252", "fr_FR.UTF-8", "fr_FR.utf8"}) {
+            if (std::setlocale(LC_NUMERIC, name)) {
+                char buf[16];
+                std::snprintf(buf, sizeof buf, "%.1f", 1.5);
+                active = std::string(buf) == "1,5";
+                if (active)
+                    return;
+            }
+        }
+        std::setlocale(LC_NUMERIC, old.c_str());
+    }
+    ~CommaLocale() { std::setlocale(LC_NUMERIC, old.c_str()); }
+};
+} // namespace
+
+TEST_CASE("text: numbers written for parsers ignore a decimal-comma locale") {
+    const CommaLocale comma;
+    if (!comma.active)
+        std::printf("    (no decimal-comma locale installed: only the helpers are checked)\n");
+    CHECK(detail::formatFixed(12.3456, 4) == "12.3456");
+    CHECK(detail::formatFixed(-0.5, 6) == "-0.500000");
+    double v[4] = {};
+    CHECK(detail::parseNumbers(" 0 -1.5 +612.25 792", v, 4));
+    CHECK(v[1] == -1.5);
+    CHECK(v[2] == 612.25);
+    CHECK(!detail::parseNumbers("1 2 x", v, 3));
+    if (!comma.active || noFonts())
+        return;
+    // a text layer laid out under the comma locale draws like one laid out in the C locale
+    TextSettings s;
+    s.text = "Drop shadow";
+    s.size = 37.5;
+    s.weight = 700;
+    LoupeMediaBox commaBox;
+    Layer& a = commaBox.layers.add();
+    a.setText(s);
+    const int commaInk = inkPixels(a.image());
+    std::setlocale(LC_NUMERIC, "C");
+    LoupeMediaBox cBox;
+    Layer& b = cBox.layers.add();
+    b.setText(s);
+    CHECK(a.size() == b.size());
+    CHECK(commaInk == inkPixels(b.image()));
 }
 
 TEST_CASE("text: the caret geometry matches the layout (positions, lines, hit test, ranges)") {

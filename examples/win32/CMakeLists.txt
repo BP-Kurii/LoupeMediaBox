@@ -1,0 +1,3 @@
+add_executable(lmb_win32_example WIN32 main.cpp)
+target_link_libraries(lmb_win32_example PRIVATE lmb_win32 comdlg32 shell32)
+lmb_set_warnings(lmb_win32_example)

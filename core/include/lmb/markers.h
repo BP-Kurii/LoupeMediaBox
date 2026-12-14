@@ -24,7 +24,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; }
+namespace detail { struct BoxImpl; struct BoxMembers; }
 
 enum class MarkerStyle : std::uint8_t {
     Crosshair, // a ring with four arms (default)
@@ -97,6 +97,7 @@ public:
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit Markers(detail::BoxImpl& d);
     detail::BoxImpl& d_;
 };

@@ -145,13 +145,40 @@ Layer::Layer(detail::BoxImpl& d, Layers* container, bool group)
                            colorChanged();
                        }
                    }),
-      adjustments(*this),
-      transform(*this),
+      adjustments(adjustmentsStorage_),
+      transform(transformStorage_),
       d_(d),
       container_(container),
-      children_(group ? std::unique_ptr<Layers>(new Layers(d, this)) : nullptr) {}
+      children_(group ? std::unique_ptr<Layers>(new Layers(d, this)) : nullptr),
+      adjustmentsStorage_(*this),
+      transformStorage_(*this) {}
 
 Layer::~Layer() = default;
+
+// Out of line (not in the header): a program built against an older version reads them through
+// the library, so the private members may change within a major version.
+const ColorProfile& Layer::colorProfile() const { return colorProfile_; }
+bool Layer::pixelsLocked() const { return pixelsLocked_; }
+bool Layer::pixelsModified() const { return pixelsModified_; }
+bool Layer::hasMask() const { return !mask_.isNull(); }
+const Image& Layer::mask() const { return mask_; }
+bool Layer::hasVectorMask() const { return !vectorMask_.isEmpty(); }
+const VectorPath& Layer::vectorMask() const { return vectorMask_; }
+const std::vector<std::string>& Layer::tags() const { return tags_; }
+bool Layer::isGroup() const { return children_ != nullptr; }
+int Layer::page() const { return page_; }
+bool Layer::isVector() const { return vector_ != nullptr; }
+const LayerStyle& Layer::style() const { return style_; }
+bool Layer::isText() const { return text_ != nullptr; }
+bool Layer::isMedia() const { return media_ != nullptr; }
+bool Layer::isStillEnhanced() const { return stillEnhanced_; }
+const Image& Layer::image() const { return image_; }
+bool Layer::hasError() const { return !error_.empty(); }
+const std::string& Layer::errorMessage() const { return error_; }
+const std::string& Layer::source() const { return source_; }
+std::size_t Layers::count() const { return items_.size(); }
+bool Layers::empty() const { return items_.empty(); }
+Layer* Layers::owner() const { return owner_; }
 
 bool Layer::hasTag(const std::string& tag) const { return std::find(tags_.begin(), tags_.end(), tag) != tags_.end(); }
 

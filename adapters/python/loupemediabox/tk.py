@@ -304,9 +304,10 @@ class LoupeMediaBoxWidget(tk.Frame):
         c.bind("<ButtonRelease>", self._onRelease)
         c.bind("<Motion>", self._onMotion)
         c.bind("<Leave>", lambda e: self.box.processMouseLeave())
-        if _WIN or _MAC:
-            c.bind("<MouseWheel>", self._onWheel)
-        else:
+        # the wheel: <MouseWheel> everywhere (on X11 since Tk 9.0); Tk 8.6 on X11 sends buttons 4/5
+        # instead (Tk 9 no longer does, so nothing arrives twice)
+        c.bind("<MouseWheel>", self._onWheel)
+        if not (_WIN or _MAC):
             c.bind("<Button-4>", self._onWheel)
             c.bind("<Button-5>", self._onWheel)
         c.bind("<KeyPress>", self._onKey)

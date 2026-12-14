@@ -461,19 +461,29 @@ struct Context {
     bool missingPattern = false;
 };
 
+// One return of each kind: MSVC 19.52 crashed (internal compiler error) on the
+// earlier form with returns from inside both loops.
 Pattern patternOf(const DValue* p, Context& cx) {
-    if (!p || p->type != DValue::Type::Object)
-        return defaultPattern();
-    const DValue* id = p->get("Idnt");
-    const DValue* name = p->get("Nm  ");
-    for (const PsdPattern& x : cx.patterns)
-        if (id && id->type == DValue::Type::Text && x.id == id->text)
-            return x.image;
-    for (const PsdPattern& x : cx.patterns)
-        if (name && name->type == DValue::Type::Text && x.name == name->text)
-            return x.image;
-    cx.missingPattern = true;
-    return defaultPattern();
+    const PsdPattern* found = nullptr;
+    if (p && p->type == DValue::Type::Object) {
+        const DValue* id = p->get("Idnt");
+        const DValue* name = p->get("Nm  ");
+        if (id && id->type == DValue::Type::Text)
+            for (const PsdPattern& x : cx.patterns)
+                if (x.id == id->text) {
+                    found = &x;
+                    break;
+                }
+        if (!found && name && name->type == DValue::Type::Text)
+            for (const PsdPattern& x : cx.patterns)
+                if (x.name == name->text) {
+                    found = &x;
+                    break;
+                }
+        if (!found)
+            cx.missingPattern = true;
+    }
+    return found ? found->image : defaultPattern();
 }
 
 void gradientFill(const DValue& e, GradientFill& f, const char* gradKey = "Grad") {

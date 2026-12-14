@@ -28,7 +28,7 @@
 
 namespace lmb {
 
-namespace detail { struct BoxImpl; }
+namespace detail { struct BoxImpl; struct BoxMembers; }
 class Layer;
 
 // The enhanced still of a paused video frame, for the host's own models (an ML denoiser,
@@ -72,6 +72,7 @@ struct StillEnhanceEvent {
     void cancel(EnhanceStep s) { steps &= ~enhanceStepBit(s); }
     void cancelAll() { steps = 0; allCanceled = true; }
     bool allCanceled = false;
+    Reserved<32> reserved{}; // room for fields of later 1.x versions (see Reserved)
 };
 
 // A playback time range on the timeline (seconds). A missing start means the
@@ -190,6 +191,7 @@ public:
 
 private:
     friend class LoupeMediaBox;
+    friend struct detail::BoxMembers;
     explicit ControlPanel(detail::BoxImpl& d);
     detail::BoxImpl& d_;
 };

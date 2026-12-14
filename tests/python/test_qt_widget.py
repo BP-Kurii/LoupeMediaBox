@@ -218,7 +218,7 @@ class QtWidgetTests(unittest.TestCase):
         shown = w.findChild(QMenuBar)
         self.assertIsNotNone(shown)
         self.assertTrue(shown.isVisible())
-        self.assertIs(shown.actions()[0].menu(), file)
+        self.assertIs(shown.actions()[0], file.menuAction())
         altTap()
         self.assertFalse(shown.isVisible())
         w.box.exitFullscreen()
