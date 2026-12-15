@@ -20,7 +20,7 @@ Package: liblmb-core1
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Recommends: libavformat60 | libavformat61 | libavformat62 | ffmpeg
+Recommends: ffmpeg
 Suggests: ghostscript
 Description: zoomable image, video and audio view - core library
  LoupeMediaBox shows images, animations, video and audio with layers, blend
@@ -30,7 +30,8 @@ Description: zoomable image, video and audio view - core library
  .
  Images (PNG, JPEG, GIF, WebP, TIFF, BMP, PSD, SVG, QOI, ...) are decoded by the
  library itself. Video, audio, HEIC and AVIF need FFmpeg's libraries or
- programs at run time; EPS and PDF need Ghostscript. Both are optional.
+ programs at run time (recommended: the ffmpeg package brings both); EPS and
+ PDF need Ghostscript. Both are optional.
  .
  This package contains the shared library.
 
@@ -75,10 +76,11 @@ Package: python3-loupemediabox
 Section: python
 Architecture: all
 Depends: liblmb-core1 (>= ${source:Version}), ${python3:Depends}, ${misc:Depends}
-Suggests: python3-pyside6.qtwidgets, python3-tk
+Suggests: python3-tk
 Description: zoomable image, video and audio view - Python bindings
  LoupeMediaBox shows images, animations, video and audio with layers, zoom and
  pan, markers, a minimap and a built-in playback control panel.
  .
  This package contains the Python module loupemediabox (ctypes, no compiled
- extension) with a PySide6 widget and a Tkinter widget.
+ extension) with a PySide6 widget and a Tkinter widget. The PySide6 widget
+ needs PySide6 (pip install PySide6).
