@@ -114,6 +114,8 @@ lmb_set_warnings(lmb_core_obj)
 add_library(lmb_core $<TARGET_OBJECTS:lmb_core_obj>)
 add_library(LoupeMediaBox::core ALIAS lmb_core)
 target_include_directories(lmb_core PUBLIC ${LMB_PUBLIC_INCLUDES})
+# the C++ headers need C++20; programs linking the library get it from the target
+target_compile_features(lmb_core INTERFACE cxx_std_20)
 if(BUILD_SHARED_LIBS)
     target_compile_definitions(lmb_core INTERFACE LMB_SHARED)
 endif()

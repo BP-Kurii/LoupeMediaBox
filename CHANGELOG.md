@@ -7,6 +7,11 @@ Python/.NET APIs stay compatible within a major version.
 
 ## [Unreleased]
 
+### Fixed
+- The installed CMake target `LoupeMediaBox::core` requires C++20 itself; before, a project
+  using `find_package(LoupeMediaBox)` without setting `CMAKE_CXX_STANDARD` failed to compile
+  the headers.
+
 ### Changed
 - Packages: the Python wheels and the NuGet packages carry the NOTICE file; copyright and
   author are "Kurii". The Python package was re-released as 1.0.0.post1 for this (the

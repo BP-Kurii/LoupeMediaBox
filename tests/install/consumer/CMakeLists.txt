@@ -1,8 +1,7 @@
 # A program outside the source tree, built against an installed LoupeMediaBox (find_package).
 cmake_minimum_required(VERSION 3.21)
 project(lmb_install_consumer LANGUAGES C CXX)
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# (no CMAKE_CXX_STANDARD here: the imported targets must bring C++20 themselves)
 option(WITH_QT6 "Also build against the Qt 6 widget" OFF)
 
 if(WITH_QT6)
