@@ -1,0 +1,84 @@
+Source: loupemediabox
+Section: libs
+Priority: optional
+Maintainer: Kurii <55897377+BP-Kurii@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.21),
+               ninja-build,
+               pkgconf,
+               qt6-base-dev (>= 6.2),
+               qt6-tools-dev,
+               dh-python,
+               python3-all,
+Standards-Version: 4.6.2
+Homepage: https://github.com/BP-Kurii/LoupeMediaBox
+Vcs-Browser: https://github.com/BP-Kurii/LoupeMediaBox
+Vcs-Git: https://github.com/BP-Kurii/LoupeMediaBox.git
+Rules-Requires-Root: no
+
+Package: liblmb-core1
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Recommends: libavformat60 | libavformat61 | libavformat62 | ffmpeg
+Suggests: ghostscript
+Description: zoomable image, video and audio view - core library
+ LoupeMediaBox shows images, animations, video and audio with layers, blend
+ modes, masks, layer styles, zoom and pan, markers, a minimap and a built-in
+ playback control panel. The core has no GUI dependency; thin adapters embed it
+ in Qt 6, Win32, Tkinter, PySide6 and .NET applications.
+ .
+ Images (PNG, JPEG, GIF, WebP, TIFF, BMP, PSD, SVG, QOI, ...) are decoded by the
+ library itself. Video, audio, HEIC and AVIF need FFmpeg's libraries or
+ programs at run time; EPS and PDF need Ghostscript. Both are optional.
+ .
+ This package contains the shared library.
+
+Package: liblmb-qt6-1
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: zoomable image, video and audio view - Qt 6 widget
+ LoupeMediaBox shows images, animations, video and audio with layers, zoom and
+ pan, markers, a minimap and a built-in playback control panel.
+ .
+ This package contains the Qt 6 widget library (lmb::qt::LoupeMediaBoxWidget).
+
+Package: liblmb-dev
+Section: libdevel
+Architecture: any
+Multi-Arch: same
+Depends: liblmb-core1 (= ${binary:Version}),
+         liblmb-qt6-1 (= ${binary:Version}),
+         qt6-base-dev (>= 6.2),
+         ${misc:Depends}
+Description: zoomable image, video and audio view - development files
+ LoupeMediaBox shows images, animations, video and audio with layers, zoom and
+ pan, markers, a minimap and a built-in playback control panel.
+ .
+ This package contains the C++ and C headers, the CMake package
+ (find_package(LoupeMediaBox COMPONENTS qt6)) and the pkg-config files.
+
+Package: liblmb-qt6-designer
+Section: devel
+Architecture: any
+Depends: liblmb-qt6-1 (= ${binary:Version}), ${shlibs:Depends}, ${misc:Depends}
+Enhances: qt6-tools-dev-tools, designer-qt6
+Description: zoomable image, video and audio view - Qt Designer plugin
+ LoupeMediaBox shows images, animations, video and audio with layers, zoom and
+ pan, markers, a minimap and a built-in playback control panel.
+ .
+ This package contains the plugin that puts the LoupeMediaBox widget into Qt
+ Designer's widget box.
+
+Package: python3-loupemediabox
+Section: python
+Architecture: all
+Depends: liblmb-core1 (>= ${source:Version}), ${python3:Depends}, ${misc:Depends}
+Suggests: python3-pyside6.qtwidgets, python3-tk
+Description: zoomable image, video and audio view - Python bindings
+ LoupeMediaBox shows images, animations, video and audio with layers, zoom and
+ pan, markers, a minimap and a built-in playback control panel.
+ .
+ This package contains the Python module loupemediabox (ctypes, no compiled
+ extension) with a PySide6 widget and a Tkinter widget.

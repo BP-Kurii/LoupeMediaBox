@@ -1,0 +1,5 @@
+usr/include/lmb
+usr/lib/*/liblmb_core.so
+usr/lib/*/liblmb_qt6.so
+usr/lib/*/cmake/LoupeMediaBox
+usr/lib/*/pkgconfig

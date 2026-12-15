@@ -1,0 +1,6 @@
+Tests: build-against-library
+Depends: liblmb-dev, cmake, g++, ninja-build, pkgconf
+Restrictions: allow-stderr
+
+Tests: python-import
+Depends: python3-loupemediabox

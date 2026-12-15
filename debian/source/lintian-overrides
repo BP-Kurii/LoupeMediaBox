@@ -1,0 +1,2 @@
+# The examples are sources for developers; they stay in the source package.
+loupemediabox source: package-does-not-install-examples [examples/]

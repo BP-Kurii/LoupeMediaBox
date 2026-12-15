@@ -1,0 +1,2 @@
+# The widget icon the Qt Designer registration loads next to its module.
+python3-loupemediabox: image-file-in-usr-lib [usr/lib/python3/dist-packages/loupemediabox/designer/loupe_media_box.png]

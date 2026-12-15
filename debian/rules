@@ -1,0 +1,36 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export PYBUILD_NAME = loupemediabox
+
+%:
+	dh $@ --buildsystem=cmake+ninja --with python3
+
+# Debian's build flags bring the hardening; the project's own set would duplicate it.
+# Warnings are not errors here: newer compilers of later releases may add some.
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DLMB_HARDENING=OFF \
+		-DLMB_WARNINGS_AS_ERRORS=OFF \
+		-DLMB_BUILD_DEMOS=OFF \
+		-DLMB_BUILD_TESTS=$(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),OFF,ON) \
+		-DLMB_BUILD_WIN32_ADAPTER=OFF
+
+# Only the self-contained suites: the others need tools of a development machine
+# (.NET SDK, a virtual environment, Wine).
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	cd obj-$(DEB_HOST_GNU_TYPE) && \
+		HOME=$(CURDIR)/debian/tmp-home QT_QPA_PLATFORM=offscreen LMB_AUDIO=none LMB_HWDEC=off \
+		ctest --output-on-failure -R '^(lmb_tests|lmb_c_api_tests|lmb_qt_tests|lmb_public_api_tests)$$'
+endif
+
+override_dh_auto_install:
+	dh_auto_install
+	mkdir -p debian/tmp/usr/lib/python3/dist-packages
+	cp -r adapters/python/loupemediabox debian/tmp/usr/lib/python3/dist-packages/
+	find debian/tmp/usr/lib/python3/dist-packages -name __pycache__ -prune -exec rm -rf {} +
+
+override_dh_installchangelogs:
+	dh_installchangelogs CHANGELOG.md

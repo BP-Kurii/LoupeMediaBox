@@ -1,0 +1,41 @@
+#!/bin/sh
+# Builds two small programs (core, Qt widget) against the installed headers, CMake package and pkg-config file.
+set -e
+cd "$AUTOPKGTEST_TMP"
+cat > main.cpp <<'CPP'
+#include <lmb/loupe_media_box.h>
+#include <cstdio>
+int main() {
+    lmb::LoupeMediaBox box;
+    box.setViewportSize({64, 48});
+    auto& layer = box.layers.add();
+    std::printf("layers: %d\n", static_cast<int>(box.layers.count()));
+    (void)layer;
+    return box.layers.count() == 1 ? 0 : 1;
+}
+CPP
+cat > widget.cpp <<'CPP'
+#include <lmb/qt/loupe_media_box_widget.h>
+#include <QApplication>
+int main(int argc, char** argv) {
+    QApplication app(argc, argv);
+    lmb::qt::LoupeMediaBoxWidget widget;
+    widget.resize(64, 48);
+    return widget.box().layers.count() == 0 ? 0 : 1;
+}
+CPP
+cat > CMakeLists.txt <<'CM'
+cmake_minimum_required(VERSION 3.21)
+project(consumer CXX)
+find_package(LoupeMediaBox 1.0 REQUIRED COMPONENTS qt6)
+add_executable(consumer main.cpp)
+target_link_libraries(consumer PRIVATE LoupeMediaBox::core)
+add_executable(widget widget.cpp)
+target_link_libraries(widget PRIVATE LoupeMediaBox::qt6)
+CM
+cmake -S . -B build -G Ninja
+cmake --build build
+./build/consumer
+QT_QPA_PLATFORM=offscreen ./build/widget
+g++ -std=c++20 main.cpp -o consumer-pc $(pkg-config --cflags --libs loupemediabox)
+./consumer-pc
